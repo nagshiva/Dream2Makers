@@ -1,0 +1,598 @@
+{
+  "revision": "05cf3403-e331-46e2-b050-5d84ed3bc22e",
+  "state": {
+    "version": 1,
+    "paletteVersion": 2,
+    "data": {
+      "company": {
+        "name": "Dream2Makers",
+        "legalName": "Dream2Makers Interactive Private Limited",
+        "qualifier": "Interactive PVT. LTD.",
+        "tagline": "Dream it. Make it.",
+        "logo": "",
+        "publicOrigin": "",
+        "previewOrigin": "https://dream2makers-official.paletune36.chatgpt.site",
+        "hero": "We are Dream2Makers — a technology and creative organisation building interactive experiences, immersive simulations, games and innovative digital solutions.",
+        "description": "A creative technology organisation building immersive experiences, interactive games and experimental software.",
+        "home": {
+          "introHeading": "Turning Ideas Into Experiences.",
+          "intro": [
+            "At Dream2Makers, we believe every great innovation begins with an idea. We bring creativity, technology and engineering together to transform those ideas into meaningful digital experiences.",
+            "From developing immersive virtual reality simulations and interactive games to exploring new technologies, we focus on building solutions that inspire, engage and create impact."
+          ],
+          "divisionsHeading": "Different Domains. One Vision.",
+          "projectsHeading": "Built With Curiosity. Driven By Creativity.",
+          "philosophyHeading": "We Don't Just Imagine. We Build.",
+          "principles": [
+            [
+              "Creativity",
+              "Every meaningful product begins with curiosity and imagination."
+            ],
+            [
+              "Engineering",
+              "We turn ideas into working experiences through thoughtful technology and development."
+            ],
+            [
+              "Innovation",
+              "We experiment, learn and continuously improve what we build."
+            ]
+          ],
+          "collaborationHeading": "Let's Build Something Meaningful.",
+          "collaboration": "We believe great ideas grow through collaboration. Whether you are an institution, organisation, developer, creator or potential partner, we are always interested in exploring new possibilities."
+        },
+        "about": {
+          "intro": [
+            "Dream2Makers is a technology and creative organisation driven by the ambition to transform ideas into meaningful digital experiences.",
+            "We bring together creativity, engineering and innovation across multiple domains, including interactive entertainment, immersive technologies and experimental research."
+          ],
+          "storyHeading": "Every Big Idea Starts Somewhere.",
+          "story": [
+            "Dream2Makers began with a simple belief: ideas should not remain ideas.",
+            "We set out to create an organisation where creativity meets technology, where experimentation leads to innovation, and where passionate people can collaborate to build meaningful products.",
+            "Today, our journey spans multiple areas of development, from immersive virtual reality experiences and interactive games to exploring new technical possibilities.",
+            "We see Dream2Makers as a continuous journey of learning, building and creating."
+          ],
+          "vision": "To become a creative technology organisation that builds meaningful digital experiences, develops innovative products and explores possibilities across emerging technologies.",
+          "mission": "To bring creative ideas to life through thoughtful engineering, continuous experimentation and quality-driven development — creating products and experiences that deliver real value.",
+          "values": [
+            "Curiosity",
+            "Craftsmanship",
+            "Collaboration",
+            "Experimentation",
+            "Purpose",
+            "Continuous Growth"
+          ],
+          "approachHeading": "From Imagination to Implementation.",
+          "stages": [
+            [
+              "Discover",
+              "Understand the problem, opportunity or idea."
+            ],
+            [
+              "Design",
+              "Develop concepts, experiences and technical approaches."
+            ],
+            [
+              "Develop",
+              "Build, test and refine the product."
+            ],
+            [
+              "Evolve",
+              "Improve through feedback, experimentation and iteration."
+            ]
+          ]
+        }
+      },
+      "navigation": [
+        [
+          "Home",
+          "/"
+        ],
+        [
+          "About",
+          "/about/"
+        ],
+        [
+          "Divisions",
+          "/divisions/"
+        ],
+        [
+          "Projects",
+          "/projects/"
+        ],
+        [
+          "Research",
+          "/research/"
+        ],
+        [
+          "Careers",
+          "/careers/"
+        ],
+        [
+          "Contact",
+          "/contact/"
+        ]
+      ],
+      "divisionPage": {
+        "heading": "Three Divisions. One Creative Vision.",
+        "intro": "Dream2Makers brings together multiple areas of creativity and technology under one organisation. Our divisions focus on specialised domains while working towards a shared vision of building meaningful digital experiences.",
+        "philosophyHeading": "Different Directions. Shared Ambition.",
+        "philosophy": "Although each division works in a different domain, they share the same foundation: creativity, engineering, experimentation and a commitment to building quality products."
+      },
+      "divisions": [
+        {
+          "slug": "vr",
+          "name": "Dream2Makers VR",
+          "short": "VR",
+          "discipline": "Immersive technology",
+          "icon": "headset",
+          "image": "/images/division-vr.webp",
+          "alt": "Studio illustration of a graphite virtual reality headset",
+          "tagline": "Experience Learning Beyond Reality.",
+          "summary": "Developing immersive virtual reality experiences, simulation-based learning environments and interactive training solutions.",
+          "intro": [
+            "We develop immersive virtual reality experiences designed to transform how people learn, train and interact with digital environments.",
+            "Our focus is on creating simulation-based learning experiences, interactive training environments and practical applications of VR technology."
+          ],
+          "focus": [
+            "Industrial safety simulations",
+            "Technical and engineering training",
+            "Educational VR experiences",
+            "Interactive simulation environments",
+            "Performance assessment and learning experiences"
+          ],
+          "audiences": [
+            "Educational institutions",
+            "Training organisations",
+            "Industrial organisations",
+            "Technical training centres"
+          ],
+          "cta": "Explore Our VR Projects",
+          "href": "/projects/category/vr/"
+        },
+        {
+          "slug": "studios",
+          "name": "Dream2Makers Studios",
+          "short": "Studios",
+          "discipline": "Interactive entertainment",
+          "icon": "game",
+          "image": "/images/division-studios.webp",
+          "alt": "Illustrative game environment in warm evening light",
+          "tagline": "Creating Worlds. Building Experiences.",
+          "summary": "Creating interactive games and digital entertainment experiences through creative design and technology.",
+          "intro": [
+            "Dream2Makers Studios focuses on creating interactive games and digital entertainment experiences.",
+            "We combine game design, programming, visual development and creative problem-solving to develop engaging experiences for players."
+          ],
+          "focus": [
+            "Game development",
+            "Gameplay programming",
+            "Game mechanics and systems",
+            "Interactive storytelling",
+            "2D and 3D experiences",
+            "Mobile and PC game development"
+          ],
+          "audiences": [],
+          "cta": "Explore Our Games",
+          "href": "/projects/category/games/"
+        },
+        {
+          "slug": "labs",
+          "name": "Dream2Makers Labs",
+          "short": "Labs",
+          "discipline": "Research & technology",
+          "icon": "flask",
+          "image": "/images/division-labs.webp",
+          "alt": "Macro illustration of components on a circuit board",
+          "tagline": "Exploring What Technology Can Become.",
+          "summary": "Exploring emerging technologies, experimental concepts and innovative approaches to solving technical challenges.",
+          "intro": [
+            "Dream2Makers Labs is our space for research, experimentation and exploring new technical possibilities.",
+            "We investigate emerging technologies, develop experimental prototypes and explore innovative approaches to complex technical challenges."
+          ],
+          "focus": [
+            "Computer science and code visualization",
+            "Interactive technical education",
+            "Experimental software systems",
+            "Emerging technology research",
+            "Prototyping and proof-of-concept development"
+          ],
+          "audiences": [],
+          "cta": "Explore Our Research",
+          "href": "/research/"
+        }
+      ],
+      "projectPage": {
+        "heading": "Our Work. Our Creations.",
+        "intro": "Every project at Dream2Makers begins with an idea and grows through design, engineering and experimentation.",
+        "description": "Explore our games, immersive experiences, research prototypes and products across different technology domains."
+      },
+      "categories": [
+        {
+          "slug": "all",
+          "label": "All Projects"
+        },
+        {
+          "slug": "vr",
+          "label": "VR & Simulations"
+        },
+        {
+          "slug": "games",
+          "label": "Games"
+        },
+        {
+          "slug": "research",
+          "label": "Research & Technology"
+        }
+      ],
+      "projects": [
+        {
+          "slug": "electrical-safety-vr",
+          "title": "Electrical Safety VR Simulation",
+          "division": "vr",
+          "filter": "vr",
+          "category": "VR Simulation",
+          "status": "Prototype / MVP",
+          "published": true,
+          "featured": true,
+          "summary": "An immersive electrical safety learning experience focused on safe isolation and verification procedures.",
+          "image": "/images/electrical-safety.webp",
+          "alt": "Editorial illustration of an electrical switch fitted with an orange isolation lock",
+          "imageLabel": "Editorial illustration",
+          "inspiration": "How can learners explore electrical safety procedures in a simulated environment?",
+          "approach": "The prototype focuses on bringing safe isolation and verification into a virtual learning experience.",
+          "focus": [
+            "Safe isolation",
+            "Verification procedures",
+            "Simulation-based learning"
+          ],
+          "platform": "Virtual reality. Hardware and software specifications are awaiting confirmation.",
+          "media": []
+        },
+        {
+          "slug": "chaos-courier",
+          "title": "Chaos Courier",
+          "division": "studios",
+          "filter": "games",
+          "category": "Game",
+          "status": "Concept",
+          "published": true,
+          "featured": true,
+          "summary": "A proposed game concept exploring unexpected gameplay challenges and creative mechanics.",
+          "image": "/images/chaos-courier.webp",
+          "alt": "Chaos Courier concept art of the sunny market district",
+          "imageLabel": "Concept artwork",
+          "inspiration": "What happens when a familiar delivery becomes an unexpected gameplay challenge?",
+          "approach": "Explore delivery challenges and creative gameplay mechanics through concept development.",
+          "focus": [
+            "Courier gameplay concepts",
+            "Unexpected challenges",
+            "Creative mechanics"
+          ],
+          "platform": "The release platform and production technology have yet to be confirmed.",
+          "media": [
+            {
+              "src": "/images/chaos-courier.webp",
+              "alt": "The sunny market district in Chaos Courier concept artwork",
+              "caption": "Sunny Market District — concept artwork."
+            }
+          ]
+        },
+        {
+          "slug": "build-and-escape",
+          "title": "Build & Escape",
+          "division": "studios",
+          "filter": "games",
+          "category": "Game",
+          "status": "Concept",
+          "published": true,
+          "featured": false,
+          "summary": "A proposed interactive game concept combining construction mechanics and escape-oriented challenges.",
+          "image": "/images/build-escape.webp",
+          "alt": "Illustrative architectural puzzle made of stacked modular blocks",
+          "imageLabel": "Editorial illustration",
+          "inspiration": "How might building a structure change the way a player approaches an escape challenge?",
+          "approach": "Explore the relationship between construction mechanics and escape-oriented play at the concept stage.",
+          "focus": [
+            "Construction mechanics",
+            "Escape-oriented challenges"
+          ],
+          "platform": "The release platform and production technology have yet to be confirmed.",
+          "media": []
+        },
+        {
+          "slug": "code-visualization",
+          "title": "Code Visualization Initiative",
+          "division": "labs",
+          "filter": "research",
+          "category": "Research",
+          "status": "Research Direction",
+          "published": true,
+          "featured": false,
+          "summary": "Exploring interactive approaches to visualising programming concepts, code execution and technical systems.",
+          "image": "/images/code-visualization.webp",
+          "alt": "Illustrative branching model of connected nodes",
+          "imageLabel": "Editorial illustration",
+          "inspiration": "Can a visual representation help learners follow how a program executes?",
+          "approach": "Explore visual and interactive approaches to communicating programming concepts and technical systems.",
+          "focus": [
+            "Programming concepts",
+            "Code execution",
+            "Technical systems"
+          ],
+          "platform": "Research direction. Implementation tools and delivery platforms are open.",
+          "media": []
+        }
+      ],
+      "researchPage": {
+        "heading": "Beyond What Exists. Into What's Possible.",
+        "intro": [
+          "At Dream2Makers, innovation begins with curiosity. We explore emerging technologies, investigate new technical approaches and experiment with ideas that have the potential to become meaningful products.",
+          "Our research initiatives give us the freedom to explore, prototype and push beyond conventional development approaches."
+        ],
+        "processHeading": "Research. Experiment. Validate. Build.",
+        "process": [
+          "Identify an interesting problem or opportunity.",
+          "Research existing approaches and technologies.",
+          "Develop a small experimental prototype.",
+          "Test feasibility and evaluate results.",
+          "Decide whether to develop it into a product."
+        ],
+        "collaborationHeading": "Have a Technical Challenge Worth Exploring?",
+        "collaboration": "We welcome opportunities to collaborate with institutions, researchers, developers and organisations interested in exploring innovative technical solutions."
+      },
+      "domains": [
+        [
+          "Computer Science & Code Visualization",
+          "Exploring ways to make programming concepts, execution flows and software systems more visual and interactive.",
+          "code"
+        ],
+        [
+          "Immersive Technology",
+          "Exploring VR, interactive environments and simulation-based experiences.",
+          "headset"
+        ],
+        [
+          "Interactive Systems",
+          "Investigating new approaches to interaction, visualization and user experiences.",
+          "layers"
+        ],
+        [
+          "Experimental Software Development",
+          "Building proof-of-concept systems, reusable tools and experimental development workflows.",
+          "flask"
+        ]
+      ],
+      "researchEntries": [
+        {
+          "slug": "visualising-code-execution",
+          "title": "Making code execution visible",
+          "type": "Research direction",
+          "published": true,
+          "summary": "An open question from Dream2Makers Labs about how learners follow a program as it runs.",
+          "sections": [
+            [
+              "The question",
+              "A program is written as text, but its behaviour unfolds over time. How could a learner follow the order of execution, see changes in state and connect those changes back to the code?"
+            ],
+            [
+              "What we are exploring",
+              "The Code Visualization Initiative considers visual and interactive representations of programming concepts, execution flows and technical systems."
+            ],
+            [
+              "Questions for exploration",
+              "Which details help explain a change in state? When does an animation clarify a sequence? Which parts of a program should a learner be able to step through at their own pace?"
+            ]
+          ],
+          "project": "code-visualization"
+        }
+      ],
+      "careers": {
+        "heading": "Don't Just Look for Opportunities. Create Them.",
+        "intro": [
+          "At Dream2Makers, we believe great things are built by people who are curious, passionate and willing to turn ideas into reality.",
+          "We are building a team of creative thinkers, developers, designers and problem-solvers who want to work on meaningful projects across games, immersive technologies and software innovation.",
+          "If you enjoy learning, experimenting and building things, we'd love to hear from you."
+        ],
+        "reasons": [
+          "Build Real Products",
+          "Learn by Doing",
+          "Explore Different Domains",
+          "Grow Together"
+        ],
+        "areas": [
+          [
+            "Development & Engineering",
+            [
+              "Unity Developers",
+              "Game Developers",
+              "Software Developers",
+              "VR Developers",
+              "Technical Research Interns"
+            ]
+          ],
+          [
+            "Design & Creative",
+            [
+              "3D Artists",
+              "Game Designers",
+              "UI/UX Designers",
+              "Graphic Designers",
+              "Video Editors"
+            ]
+          ],
+          [
+            "Business & Operations",
+            [
+              "Business Development",
+              "Marketing & Content",
+              "Operations Coordination",
+              "Community Management"
+            ]
+          ]
+        ],
+        "who": "Whether you are an experienced professional, a student, a recent graduate or an independent creator, we value people who are willing to learn, contribute and take ownership of their work.",
+        "ctaHeading": "Interested in Building With Us?",
+        "cta": "Tell us about yourself, your skills and the kind of work you would love to contribute to."
+      },
+      "contact": {
+        "heading": "Let's Start a Conversation.",
+        "intro": [
+          "Have an idea, a project, a partnership opportunity or simply want to know more about what we do?",
+          "We would love to hear from you. Reach out to us and let's explore how we can create something meaningful together."
+        ],
+        "categories": [
+          [
+            "business",
+            "Business Enquiries",
+            "Product enquiries, business opportunities and commercial discussions.",
+            "briefcase"
+          ],
+          [
+            "institutions",
+            "Institutional Collaborations",
+            "Educational institutions, training programmes and research partnerships.",
+            "book"
+          ],
+          [
+            "partnerships",
+            "Partnerships",
+            "Technology partners, industry collaborations and joint opportunities.",
+            "layers"
+          ],
+          [
+            "careers",
+            "Careers & General Enquiries",
+            "Joining our team, general questions and other communications.",
+            "people"
+          ]
+        ],
+        "emails": {
+          "general": "",
+          "business": "",
+          "careers": ""
+        },
+        "location": "",
+        "applicationUrl": "",
+        "formEndpoint": "",
+        "social": {
+          "LinkedIn": "",
+          "Instagram": "",
+          "YouTube": ""
+        }
+      }
+    },
+    "settings": {
+      "accent": "#ff8738",
+      "background": "#101010",
+      "dark": "#080808",
+      "bodyColour": "#d2d2d2",
+      "font": "Arial",
+      "introSkip": "Skip intro",
+      "interfaceText": {
+        "menuOpen": "Open navigation",
+        "menuClose": "Close navigation",
+        "send": "Send enquiry",
+        "email": "Continue to email",
+        "download": "Download enquiry draft",
+        "sending": "Sending your enquiry...",
+        "received": "Your enquiry was received. Thank you for getting in touch.",
+        "failed": "We could not confirm delivery. Your message is still here. Please check your connection before trying again.",
+        "emailReady": "Continue in your email app to send the message.",
+        "draftReady": "Your enquiry draft is ready to save. No message has been sent."
+      },
+      "heroImage": "/images/hero.webp",
+      "heroMobile": "/images/hero-mobile.webp",
+      "introEnabled": true,
+      "introVideo": "",
+      "favicon": "/assets/favicon.svg"
+    },
+    "pages": {
+      "/": {
+        "order": [],
+        "hidden": [],
+        "blocks": [],
+        "edits": {}
+      }
+    },
+    "newPages": [],
+    "global": {
+      "header": {},
+      "footer": {}
+    },
+    "media": [
+      {
+        "src": "/images/build-escape.webp",
+        "name": "Build Escape",
+        "type": "image",
+        "size": 35236
+      },
+      {
+        "src": "/images/chaos-courier.webp",
+        "name": "Chaos Courier",
+        "type": "image",
+        "size": 117990
+      },
+      {
+        "src": "/images/code-visualization.webp",
+        "name": "Code Visualization",
+        "type": "image",
+        "size": 28862
+      },
+      {
+        "src": "/images/division-labs.webp",
+        "name": "Division Labs",
+        "type": "image",
+        "size": 54638
+      },
+      {
+        "src": "/images/division-studios.webp",
+        "name": "Division Studios",
+        "type": "image",
+        "size": 70218
+      },
+      {
+        "src": "/images/division-vr.webp",
+        "name": "Division Vr",
+        "type": "image",
+        "size": 18456
+      },
+      {
+        "src": "/images/electrical-safety.webp",
+        "name": "Electrical Safety",
+        "type": "image",
+        "size": 60618
+      },
+      {
+        "src": "/images/hero-mobile.webp",
+        "name": "Hero Mobile",
+        "type": "image",
+        "size": 36318
+      },
+      {
+        "src": "/images/hero.webp",
+        "name": "Hero",
+        "type": "image",
+        "size": 119822
+      },
+      {
+        "src": "/images/research-workbench.webp",
+        "name": "Research Workbench",
+        "type": "image",
+        "size": 59554
+      },
+      {
+        "src": "/uploads/e315237d-d264-4faa-a69d-2ac414638800.png",
+        "name": "Logo.png",
+        "type": "image",
+        "size": 486888
+      },
+      {
+        "src": "/uploads/aaa1594d-c7a5-477d-9d44-2075919e9f39.png",
+        "name": "Dream2Makers_Interactive_Full_Name_4K.png",
+        "type": "image",
+        "size": 1072386
+      }
+    ]
+  }
+}
