@@ -8,6 +8,11 @@ export const contact = {
     ['careers','Careers & General Enquiries','Joining our team, general questions and other communications.','people']
   ],
   // Populate only after confirmation. Form endpoint must accept cross-origin POSTs and return an HTTP success status after accepting a submission.
-  emails:{general:'',business:'',careers:''}, location:'', applicationUrl:'', formEndpoint:'',
-  social:{LinkedIn:'',Instagram:'',YouTube:''}
+  emails:{general:'contact@dream2makers.com',business:'',careers:''}, location:'', applicationUrl:'', formEndpoint:'',
+  social:{
+    Instagram:'https://www.instagram.com/dream2makers.official?lqvp=djBmc243eWp0dzEz',
+    LinkedIn:'https://linkedin.com/company/dream2makers',
+    YouTube:'https://youtube.com/@dream2makers.official?si=_-5Q-vv7aJbNHSUl',
+    X:'https://x.com/dream2makers'
+  }
 };

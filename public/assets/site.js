@@ -60,6 +60,194 @@
   });
   matchMedia('(min-width:761px)').addEventListener('change', e => { if (e.matches) showNav(false); });
 
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const finePointer = matchMedia('(pointer: fine)').matches;
+
+  // Damped smooth wheel scrolling (controlled speed, zero runaway momentum).
+  if (!reducedMotion && finePointer) {
+    let targetY = window.scrollY;
+    let currentY = window.scrollY;
+    let rafId = 0;
+    let lastTs = 0;
+    let active = false;
+    const maxScroll = () => Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const clampY = v => Math.min(maxScroll(), Math.max(0, v));
+    const canScrollInner = (el, dy) => {
+      let cur = el;
+      while (cur && cur !== document.body && cur !== document.documentElement) {
+        if (cur.tagName === 'TEXTAREA' || cur.tagName === 'SELECT' || cur.tagName === 'DIALOG') return true;
+        const style = getComputedStyle(cur);
+        const oy = style.overflowY;
+        if ((oy === 'auto' || oy === 'scroll') && cur.scrollHeight > cur.clientHeight + 2) {
+          const atTop = cur.scrollTop <= 0;
+          const atBottom = cur.scrollTop + cur.clientHeight >= cur.scrollHeight - 1;
+          if ((dy < 0 && !atTop) || (dy > 0 && !atBottom)) return true;
+        }
+        cur = cur.parentElement;
+      }
+      return false;
+    };
+    const tick = (ts) => {
+      const dt = lastTs ? Math.min(48, ts - lastTs) : 16.667;
+      lastTs = ts;
+      const alpha = 1 - Math.pow(1 - 0.085, dt / 16.667);
+      const diff = targetY - currentY;
+      if (Math.abs(diff) < 0.4) {
+        currentY = targetY;
+        window.scrollTo(0, currentY);
+        rafId = 0;
+        active = false;
+        lastTs = 0;
+        return;
+      }
+      currentY += diff * alpha;
+      window.scrollTo(0, currentY);
+      rafId = requestAnimationFrame(tick);
+    };
+    const kick = () => {
+      if (!rafId) {
+        lastTs = 0;
+        active = true;
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+    window.addEventListener('wheel', e => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (intro && intro.open) return;
+      if (canScrollInner(e.target, e.deltaY)) return;
+      let delta = e.deltaY;
+      if (e.deltaMode === 1) delta *= 32;
+      else if (e.deltaMode === 2) delta *= window.innerHeight * 0.8;
+      // Gentle, controlled step per wheel tick
+      const scaled = Math.max(-105, Math.min(105, delta * 0.58));
+      e.preventDefault();
+      if (!active) {
+        currentY = window.scrollY;
+        targetY = currentY;
+      }
+      targetY = clampY(targetY + scaled);
+      kick();
+    }, { passive: false });
+    window.addEventListener('scroll', () => {
+      if (!active) {
+        currentY = window.scrollY;
+        targetY = currentY;
+      }
+    }, { passive: true });
+    window.addEventListener('resize', () => {
+      targetY = clampY(targetY);
+      currentY = clampY(currentY);
+    }, { passive: true });
+    window.addEventListener('keydown', e => {
+      if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key)) {
+        if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+        active = false;
+        currentY = window.scrollY;
+        targetY = currentY;
+      }
+    }, { passive: true });
+    document.addEventListener('click', e => {
+      const a = e.target.closest('a[href^="#"]');
+      if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const hash = a.getAttribute('href');
+      if (!hash || hash === '#') return;
+      const dest = document.getElementById(hash.slice(1));
+      if (!dest) return;
+      e.preventDefault();
+      currentY = window.scrollY;
+      targetY = clampY(dest.getBoundingClientRect().top + window.scrollY - 24);
+      kick();
+      if (location.protocol !== 'file:') history.pushState(null, '', hash);
+    });
+  }
+
+  // Smooth scroll-triggered reveal animations
+  const revealTargets = document.querySelectorAll([
+    '.section-head',
+    '.editorial-split > *',
+    '.division-card',
+    '.project-card',
+    '.principle',
+    '.domain',
+    '.statement',
+    '.step-list li',
+    '.job-card',
+    '.research-card',
+    '.info-panel',
+    '.enquiry-category',
+    '.enquiry-panel',
+    '.callout-wrap > *',
+    '.gallery figure',
+    '.article section',
+    '.footer-brand-col',
+    '.footer-col'
+  ].join(','));
+  if (!reducedMotion && 'IntersectionObserver' in window && revealTargets.length) {
+    const groups = new Map();
+    revealTargets.forEach(el => {
+      if (el.closest('#intro') || el.closest('.inner-hero') || el.closest('.home-hero')) return;
+      el.classList.add('reveal');
+      const parent = el.parentElement;
+      const idx = groups.get(parent) || 0;
+      groups.set(parent, idx + 1);
+      if (idx > 0) el.style.transitionDelay = Math.min(idx * 70, 280) + 'ms';
+    });
+    const observer = new IntersectionObserver((entries, obs) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          obs.unobserve(entry.target);
+        }
+      }
+    }, { threshold: 0.1, rootMargin: '0px 0px -42px 0px' });
+    revealTargets.forEach(el => {
+      if (!el.classList.contains('reveal')) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight * 0.94) {
+        el.classList.add('is-visible');
+      } else {
+        observer.observe(el);
+      }
+    });
+  }
+
+  const appForm = document.querySelector('#application-form');
+  if (appForm) {
+    const appSubmit = appForm.querySelector('[type=submit]');
+    const appStatus = appForm.querySelector('.form-status');
+    appForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!appForm.reportValidity() || appSubmit.disabled) return;
+      appSubmit.disabled = true;
+      appStatus.textContent = 'Submitting your application...';
+      const fields = new FormData(appForm);
+      const payload = {
+        jobSlug: appForm.dataset.jobSlug || '',
+        name: String(fields.get('name') || '').trim(),
+        email: String(fields.get('email') || '').trim(),
+        phone: String(fields.get('phone') || '').trim(),
+        portfolioUrl: String(fields.get('portfolioUrl') || '').trim(),
+        message: String(fields.get('message') || '').trim()
+      };
+      try {
+        const res = await fetch('/api/applications', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(20000)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Could not submit application.');
+        appForm.reset();
+        appStatus.textContent = 'Thank you. Your application has been received.';
+      } catch (err) {
+        appStatus.textContent = err.message || 'We could not submit your application. Please try again.';
+      } finally {
+        appSubmit.disabled = false;
+      }
+    });
+  }
+
   const form = document.querySelector('#enquiry-form');
   if (!form) return;
   const type = form.elements.namedItem('type');

@@ -3,10 +3,10 @@ const $=s=>document.querySelector(s);
 const node=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;};
 function button(label,fn,cls='secondary'){const b=node('button',cls,label);b.type='button';b.addEventListener('click',()=>Promise.resolve().then(fn).catch(e=>notify(e.message,true)));return b;}
 const main=$('#main'),dialog=$('#dialog'),dialogBody=$('#dialog-content');
-let state,revision,dirty=false,saving=false,selection=null,current='overview',viewEpoch=0,timer;
-const titles={overview:'Overview',pages:'Pages & blocks',projects:'Projects',divisions:'Divisions',researchEntries:'Research articles',media:'Media library',brand:'Brand & intro',navigation:'Navigation & footer',contact:'Contact channels',content:'Website copy',categories:'Project categories'};
-const symbols={overview:'▦',pages:'▤',projects:'▧',divisions:'◇',researchEntries:'≡',media:'▨',brand:'◐',navigation:'⇄',contact:'✉',content:'¶',categories:'≣'};
-const names={slug:'URL slug',href:'Destination',alt:'Image description',src:'Media file',cta:'Button text',kicker:'Section label',intro:'Introduction',introVideo:'Intro video',introEnabled:'Play the intro',heroImage:'Homepage artwork',heroMobile:'Mobile homepage artwork',short:'Short name',filter:'Catalogue filter',summary:'Summary',featured:'Feature on homepage',published:'Publish on website',imageLabel:'Artwork caption',publicOrigin:'Public domain',previewOrigin:'Preview origin',formEndpoint:'Form service URL',applicationUrl:'Careers application URL',section:'Section',favicon:'Browser icon'};
+let state,revision,dirty=false,saving=false,selection=null,current='overview',viewEpoch=0,timer,authToken='',authMode=false;
+const titles={overview:'Overview',pages:'Pages & blocks',projects:'Projects',divisions:'Divisions',researchEntries:'Research articles',jobs:'Jobs',applicants:'Applicants',media:'Media library',brand:'Brand & intro',navigation:'Navigation & footer',contact:'Contact channels',content:'Website copy',categories:'Project categories'};
+const symbols={overview:'▦',pages:'▤',projects:'▧',divisions:'◇',researchEntries:'≡',jobs:'◆',applicants:'◎',media:'▨',brand:'◐',navigation:'⇄',contact:'✉',content:'¶',categories:'≣'};
+const names={slug:'URL slug',href:'Destination',alt:'Image description',src:'Media file',cta:'Button text',kicker:'Section label',intro:'Introduction',introVideo:'Intro video',introEnabled:'Play the intro',heroImage:'Homepage artwork',heroMobile:'Mobile homepage artwork',short:'Short name',filter:'Catalogue filter',summary:'Summary',featured:'Feature on homepage',published:'Publish on website',imageLabel:'Artwork caption',publicOrigin:'Public domain',previewOrigin:'Preview origin',formEndpoint:'Form service URL',applicationUrl:'Careers application URL',section:'Section',favicon:'Browser icon',salaryPackage:'Salary package',employmentType:'Employment type',department:'Department / Division',location:'Location',description:'Description'};
 const human=k=>names[k]||String(k).replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^[a-z]/,c=>c.toUpperCase());
 const mediaKeys=new Set(['src','image','heroImage','heroMobile','introVideo','favicon','logo','poster']);
 const icons=['headset','game','flask','layers','code','book','people','briefcase','mail','arrow'];
@@ -17,10 +17,11 @@ const factories={
  projects:()=>({slug:'',title:'New project',division:state.data.divisions[0]?.slug||'',filter:state.data.categories.find(c=>c.slug!=='all')?.slug||'',category:'Project',status:'Concept',published:false,featured:false,summary:'',image:state.settings.heroImage,alt:'',imageLabel:'',inspiration:'',approach:'',focus:[],platform:'',media:[]}),
  divisions:()=>({slug:'',name:'New division',short:'New division',discipline:'',icon:'layers',image:state.settings.heroImage,alt:'',tagline:'New division',summary:'',intro:[],focus:[],audiences:[],cta:'Explore projects',href:'/projects/'}),
  researchEntries:()=>({slug:'',title:'New article',type:'Research',published:false,summary:'',sections:[['Introduction','']],project:''}),
+ jobs:()=>({slug:'',title:'New role',department:state.data.divisions[0]?.name||'Dream2Makers',location:'Hyderabad / Hybrid',employmentType:'Full-time',salaryPackage:'',published:false,summary:'',description:''}),
  categories:()=>({slug:'',label:'New category'})
 };
-const labels={projects:'project',divisions:'division',researchEntries:'article',categories:'category'};
-const routeRoots={projects:'/projects/',divisions:'/divisions/',researchEntries:'/research/',categories:'/projects/category/'};
+const labels={projects:'project',divisions:'division',researchEntries:'article',jobs:'job',categories:'category'};
+const routeRoots={projects:'/projects/',divisions:'/divisions/',researchEntries:'/research/',jobs:'/careers/',categories:'/projects/category/'};
 function entryPath(group,slug){
  return group==='categories'&&slug==='all'?'/projects/':routeRoots[group]+slug+'/';
 }
@@ -56,7 +57,16 @@ const copyGroups={company:'Company, homepage & About',divisionPage:'Division ove
 function notify(text,error=false){const el=$('#notice');el.textContent=text;el.className=error?'error':'';el.hidden=false;clearTimeout(timer);timer=setTimeout(()=>el.hidden=true,error?10000:4300);}
 function mark(){dirty=true;updateStatus();}
 function updateStatus(){ $('#status').textContent=saving?'Applying…':dirty?'Unsaved changes':'Up to date';$('#save').disabled=!dirty||saving;$('#preview').disabled=!state||saving;}
-async function api(action,payload){const opt=payload===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-D2M-Editor':'1'},body:JSON.stringify(payload)};const res=await fetch('/admin/api/'+action,opt);let v;try{v=await res.json();}catch{throw Error('The owner session is unavailable. Reopen the editor.');}if(!res.ok)throw Error(v.error||'Could not complete the request.');return v;}
+function authHeaders(extra={}){const h={...extra};if(authToken)h.Authorization='Bearer '+authToken;return h;}
+async function api(action,payload){
+ const headers=authHeaders(payload===undefined?{}:{'Content-Type':'application/json','X-D2M-Editor':'1'});
+ const opt=payload===undefined?{headers}:{method:'POST',headers,body:JSON.stringify(payload)};
+ const res=await fetch('/admin/api/'+action,opt);
+ if(res.status===401&&authMode){authToken='';showAuthScreen(false);throw Error('Please sign in again.');}
+ let v;try{v=await res.json();}catch{throw Error('The owner session is unavailable. Reopen the editor.');}
+ if(!res.ok)throw Error(v.error||'Could not complete the request.');
+ return v;
+}
 function popup(title,body,wide=false){dialogBody.replaceChildren(node('h2','',title),body);dialog.classList.toggle('wide',wide);if(!dialog.open)dialog.showModal();}
 $('.dismiss').onclick=()=>dialog.close();
 function confirmAction(message,act){const body=node('div');body.append(node('p','muted',message));const tools=node('div','tools');tools.style.marginTop='18px';tools.append(button('Cancel',()=>dialog.close()),button('Remove',()=>{dialog.close();act();},'delete'));body.append(tools);popup('Remove this item?',body);}
@@ -65,10 +75,22 @@ function heading(title,description,action){const box=node('div','heading'),left=
 function panel(title){const box=node('section','panel');if(title)box.append(node('h2','',title));return box;}
 function entry(title,sub,fn,img){const b=button('',fn,'entry');if(img){const im=node('img','thumb');im.src=img;im.alt='';b.append(im);}const t=node('span');t.append(node('strong','',title||'Untitled'),node('small','',sub||''));b.append(t,node('span','end','↗'));return b;}
 function sectionTitle(name){const row=node('div','section-title');row.append(node('h2','',name));return row;}
-function setupNav(){const nav=$('#navigation');for(const [group,items] of [['',['overview']],['Content',['pages','projects','divisions','categories','researchEntries','media']],['Website',['brand','navigation','content','contact']]]){if(group)nav.append(node('span','nav-group',group));for(const k of items){const a=node('a','nav-item');a.href='#'+k;a.dataset.tab=k;const icon=node('span','',symbols[k]);icon.setAttribute('aria-hidden','true');a.append(icon,document.createTextNode(titles[k]));nav.append(a);}}}
+function setupNav(){
+ const nav=$('#navigation');nav.replaceChildren();
+ for(const [group,items] of [['',['overview']],['Content',['pages','projects','divisions','categories','researchEntries','jobs','applicants','media']],['Website',['brand','navigation','content','contact']]]){
+  if(group)nav.append(node('span','nav-group',group));
+  for(const k of items){const a=node('a','nav-item');a.href='#'+k;a.dataset.tab=k;const icon=node('span','',symbols[k]);icon.setAttribute('aria-hidden','true');a.append(icon,document.createTextNode(titles[k]));nav.append(a);}
+ }
+ if(authMode&&authToken){
+  const existing=$('#signout-btn');if(existing)existing.remove();
+  const out=button('Sign out',async()=>{try{await api('auth/logout',{});}catch{}authToken='';showAuthScreen(false);},'soft');
+  out.id='signout-btn';out.style.marginTop='12px';
+  $('#sidebar').append(out);
+ }
+}
 function swap(arr,i,j){if(j<0||j>=arr.length)return;[arr[i],arr[j]]=[arr[j],arr[i]];mark();draw();}
 function controls(arr,i,remove){const bar=node('div','arr-tools');const up=button('↑',()=>swap(arr,i,i-1)),down=button('↓',()=>swap(arr,i,i+1));up.setAttribute('aria-label','Move up');down.setAttribute('aria-label','Move down');up.disabled=i===0;down.disabled=i===arr.length-1;bar.append(up,down,button('Remove',remove,'delete'));return bar;}
-async function upload(file){if(!file)return;if(file.size>32*1024*1024)throw Error('Choose a file under 32 MiB.');const r=await fetch('/admin/api/upload?name='+encodeURIComponent(file.name),{method:'POST',headers:{'X-D2M-Editor':'1','Content-Type':'application/octet-stream'},body:file});const result=await r.json();if(!r.ok)throw Error(result.error||'Upload failed.');state.media.push(result);mark();return result;}
+async function upload(file){if(!file)return;if(file.size>32*1024*1024)throw Error('Choose a file under 32 MiB.');const r=await fetch('/admin/api/upload?name='+encodeURIComponent(file.name),{method:'POST',headers:authHeaders({'X-D2M-Editor':'1','Content-Type':'application/octet-stream'}),body:file});const result=await r.json();if(!r.ok)throw Error(result.error||'Upload failed.');state.media.push(result);mark();return result;}
 function fileButton(done,kind='any'){const btn=button('Upload file',()=>picker.click(),'soft'),picker=node('input');picker.type='file';picker.hidden=true;picker.accept=kind==='video'?'.mp4,.webm':kind==='image'?'.jpg,.jpeg,.png,.webp,.gif,.avif':'.jpg,.jpeg,.png,.webp,.gif,.avif,.mp4,.webm';picker.onchange=async()=>{if(!picker.files[0])return;btn.disabled=true;btn.textContent='Uploading…';try{const item=await upload(picker.files[0]);await done(item);notify('File uploaded. Apply changes to keep it in the library.');}catch(e){notify(e.message,true);}finally{btn.textContent='Upload file';btn.disabled=false;picker.value='';}};const wrap=node('span');wrap.append(btn,picker);return wrap;}
 function mediaTile(m,fn){const b=button('',fn,'media-card'),el=node(m.type==='video'?'video':'img');el.src=m.src;if(m.type==='video'){el.muted=true;el.preload='metadata';}else{el.loading='lazy';el.alt='';}b.append(el,node('strong','',m.name||m.src.split('/').pop()),node('small','',m.type==='video'?'Video':'Image'));return b;}
 function chooseMedia(kind,cb){const body=node('div'),list=node('div','media-grid');const use=m=>{cb(m.src);dialog.close();};body.append(fileButton(use,kind),list);for(const m of state.media.filter(m=>kind==='any'||m.type===kind))list.append(mediaTile(m,()=>use(m)));popup('Choose media',body);}
@@ -103,6 +125,7 @@ function formObject(obj,rootKey=''){
    if(key==='division')opt.choices=state.data.divisions.map(d=>[d.slug,d.name]);
    if(key==='filter')opt.choices=state.data.categories.filter(c=>c.slug!=='all').map(c=>[c.slug,c.label]);
    if(key==='project')opt.choices=[['','None'],...state.data.projects.map(p=>[p.slug,p.title])];
+   if(key==='employmentType')opt.choices=['Full-time','Part-time','Internship','Contract','Freelance'].map(x=>[x,x]);
    if(key==='icon')opt.choices=icons.map(k=>[k,k]);
    if(key==='theme')opt.choices=[['paper','Soft black'],['light-grey','Charcoal'],['dark','Deep black']];
    if(key==='type'&&rootKey==='media')opt.choices=[['image','Image'],['video','Video']];
@@ -136,22 +159,99 @@ function arrayEditor(arr,key,parent){
 function overview(){
  heading('Site overview','Manage the Dream2Makers website.');
  const hero=node('section','overview-hero'),txt=node('div'),im=node('img');im.src=state.settings.heroImage;im.alt='';txt.append(node('h2','',state.data.company.name),node('p','',state.data.company.tagline),button('Edit homepage',()=>go('pages','/')));hero.append(txt,im);main.append(hero);
- const metrics=node('div','metrics');for(const [k,v] of [['projects',state.data.projects.length],['divisions',state.data.divisions.length],['researchEntries',state.data.researchEntries.length],['media',state.media.length]]){const b=button('',()=>go(k),'metric');b.append(node('strong','',String(v)),node('span','',titles[k]));metrics.append(b);}main.append(metrics,sectionTitle('Projects'));
+ const metrics=node('div','metrics');for(const [k,v] of [['projects',state.data.projects.length],['divisions',state.data.divisions.length],['jobs',(state.data.jobs||[]).length],['researchEntries',state.data.researchEntries.length],['media',state.media.length]]){const b=button('',()=>go(k),'metric');b.append(node('strong','',String(v)),node('span','',titles[k]));metrics.append(b);}main.append(metrics,sectionTitle('Projects'));
  const list=node('div','list');state.data.projects.forEach((p,i)=>list.append(entry(p.title,p.status,()=>go('projects',i),p.image)));main.append(list);
 }
 function uniqueSlug(base,rows){let candidate=base,idx=1;while(rows.some(r=>r.slug===candidate))candidate=base+'-'+(++idx);return candidate;}
 function collection(){
- const rows=state.data[current],label=labels[current];const i=Number(selection),item=selection!==null?rows[i]:null;
+ const rows=state.data[current]??=[],label=labels[current];const i=Number(selection),item=selection!==null?rows[i]:null;
  if(item){
-   main.append(button('← '+titles[current],()=>go(current),'back'));heading(item.title||item.name||item.label,'Edit '+label);
+   main.append(button('← '+titles[current],()=>go(current),'back'));heading(item.title||item.name||item.label,'Edit '+label,current==='jobs'?button('View applicants',()=>go('applicants',item.slug),'soft'):null);
    const p=panel();p.append(formObject(item,current));
    const remove=()=>{if(current==='divisions'&&state.data.projects.some(p=>p.division===item.slug))throw Error('Assign its projects to another division before removing this division.');if(current==='categories'&&(item.slug==='all'||state.data.projects.some(p=>p.filter===item.slug)))throw Error('This category is required or still used by projects.');confirmAction('Remove this '+label+' from the draft?',()=>{rows.splice(i,1);mark();go(current);});};
    const cmd=node('div','tools');const move=shift=>{[rows[i],rows[i+shift]]=[rows[i+shift],rows[i]];mark();go(current,i+shift);};const up=button('Move earlier',()=>move(-1)),down=button('Move later',()=>move(1));up.disabled=i===0;down.disabled=i===rows.length-1;
    cmd.append(up,down,button('Remove '+label,remove,'delete'));p.append(cmd);main.append(p);return;
  }
  const add=()=>{const row=factories[current]();row.slug=uniqueSlug('new-'+label,rows);rows.push(row);mark();go(current,rows.length-1);};
- heading(titles[current],null,button('+ Add '+label,add,'primary'));const search=node('input','search');search.placeholder='Search '+titles[current].toLowerCase();search.setAttribute('aria-label',search.placeholder);const list=node('div','list');
- function filter(){list.replaceChildren();rows.forEach((r,i)=>{const title=r.title||r.name||r.label;if((title+' '+r.slug).toLowerCase().includes(search.value.toLowerCase()))list.append(entry(title,(r.published===false?'Draft · ':'')+(r.status||r.discipline||r.type||r.slug),()=>go(current,i),r.image));});if(!list.children.length)list.append(node('p','empty','No matching entries.'));}search.oninput=filter;filter();main.append(search,list);
+ heading(titles[current],current==='jobs'?'Create, edit, publish, and remove open roles with salary packages.':null,button('+ Add '+label,add,'primary'));const search=node('input','search');search.placeholder='Search '+titles[current].toLowerCase();search.setAttribute('aria-label',search.placeholder);const list=node('div','list');
+ function filter(){list.replaceChildren();rows.forEach((r,i)=>{const title=r.title||r.name||r.label;const sub=(r.published===false?'Draft · ':'')+(r.salaryPackage?r.salaryPackage+' · ':'')+(r.status||r.discipline||r.type||r.employmentType||r.slug);if((title+' '+r.slug).toLowerCase().includes(search.value.toLowerCase()))list.append(entry(title,sub,()=>go(current,i),r.image));});if(!list.children.length)list.append(node('p','empty','No matching entries.'));}search.oninput=filter;filter();main.append(search,list);
+}
+async function downloadApplicantsCsv(jobSlug){
+ const q=jobSlug&&jobSlug!=='all'?'?job='+encodeURIComponent(jobSlug):'';
+ const res=await fetch('/admin/api/applicants.csv'+q,{headers:authHeaders()});
+ if(res.status===401&&authMode){authToken='';showAuthScreen(false);throw Error('Please sign in again.');}
+ if(!res.ok){let msg='Could not export CSV.';try{const j=await res.json();if(j.error)msg=j.error;}catch{}throw Error(msg);}
+ const blob=await res.blob();
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');
+ a.href=url;
+ a.download='dream2makers-applicants-'+(jobSlug&&jobSlug!=='all'?jobSlug:'all-jobs')+'.csv';
+ document.body.append(a);
+ a.click();
+ a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),2000);
+ notify('CSV downloaded.');
+}
+function showApplicantModal(app,refresh){
+ const body=node('div');
+ const meta=node('div','panel');
+ const addRow=(label,value,isLink=false)=>{
+   const p=node('p');p.style.marginBottom='10px';
+   p.append(node('strong','',label+': '));
+   if(isLink&&value&&/^https?:\/\//i.test(value)){const a=node('a','',value);a.href=value;a.target='_blank';a.rel='noopener noreferrer';a.style.color='var(--accent)';p.append(a);}
+   else if(label==='Email'&&value){const a=node('a','',value);a.href='mailto:'+value;a.style.color='var(--accent)';p.append(a);}
+   else p.append(document.createTextNode(value||'—'));
+   meta.append(p);
+ };
+ addRow('Job role',app.jobTitle+' ('+app.jobSlug+')');
+ addRow('Email',app.email);
+ addRow('Phone',app.phone);
+ addRow('Portfolio / Resume URL',app.portfolioUrl,true);
+ addRow('Submitted',app.submittedAt?new Date(app.submittedAt).toLocaleString():'—');
+ const note=node('div','panel');
+ note.append(node('h3','','Cover note / experience'));
+ const msg=node('p','muted',app.message||'');
+ msg.style.whiteSpace='pre-wrap';
+ note.append(msg);
+ const tools=node('div','tools');
+ tools.append(button('Remove applicant',()=>confirmAction('Permanently remove this application record?',async()=>{await api('applicants/delete',{id:app.id});notify('Applicant removed.');await refresh();}),'delete'));
+ body.append(meta,note,tools);
+ popup(app.name||'Applicant',body);
+}
+async function applicantsView(epoch){
+ const selectedJob=selection||'all';
+ const {applicants}=await api('applicants');
+ if(epoch!==viewEpoch)return;
+ const jobsBySlug=new Map((state.data.jobs||[]).map(j=>[j.slug,j.title]));
+ const counts=new Map();
+ for(const a of applicants)counts.set(a.jobSlug,(counts.get(a.jobSlug)||0)+1);
+ const knownSlugs=new Set([...jobsBySlug.keys(),...counts.keys()]);
+ const filtered=selectedJob==='all'?applicants:applicants.filter(a=>a.jobSlug===selectedJob);
+ const actions=node('div','tools');
+ actions.append(button('Refresh',()=>draw(),'secondary'),button('Download CSV',()=>downloadApplicantsCsv(selectedJob),'primary'));
+ heading('Applicants','View candidates by job posting and export lists as CSV.',actions);
+ const bar=node('div','panel'),row=node('div','field'),lbl=node('label','','Filter by job');
+ const sel=node('select');
+ const allOpt=node('option','','All jobs ('+applicants.length+')');allOpt.value='all';sel.append(allOpt);
+ for(const slug of knownSlugs){
+   const title=jobsBySlug.get(slug)||applicants.find(a=>a.jobSlug===slug)?.jobTitle||slug;
+   const opt=node('option','',title+' ('+(counts.get(slug)||0)+')');
+   opt.value=slug;sel.append(opt);
+ }
+ sel.value=knownSlugs.has(selectedJob)?selectedJob:'all';
+ sel.onchange=()=>go('applicants',sel.value==='all'?null:sel.value);
+ row.append(lbl,sel);bar.append(row);main.append(bar);
+ const list=node('div','list');
+ if(!filtered.length){
+   list.append(node('p','empty',selectedJob==='all'?'No job applications received yet.':'No applications for this job yet.'));
+ }else{
+   for(const a of filtered){
+     const when=a.submittedAt?new Date(a.submittedAt).toLocaleString():'';
+     const sub=[a.jobTitle||a.jobSlug,a.email,when].filter(Boolean).join(' · ');
+     list.append(entry(a.name,sub,()=>showApplicantModal(a,()=>draw())));
+   }
+ }
+ main.append(list);
 }
 function mediaView(){heading('Media library','Upload pictures and videos, then choose them in any media field.',fileButton(()=>draw()));const grid=node('div','media-grid');for(const m of state.media)grid.append(mediaTile(m,()=>{const box=panel();const el=node(m.type==='video'?'video':'img');el.src=m.src;el.style.cssText='max-width:100%;max-height:38vh;display:block;margin:0 auto 15px';el.alt=m.name;if(m.type==='video')el.controls=true;box.append(el,basic('name',m.name,v=>m.name=v,{label:'Library name'}),node('p','muted',m.src));popup('Media details',box);}));main.append(grid);}
 function globalFields(fields,edits){const container=node('div');for(const f of fields){container.append(basic('value',f.value,v=>edits[f.key]=v,{label:f.label,media:f.kind==='media'?'any':undefined,long:f.value.length>90}));}return container;}
@@ -188,8 +288,52 @@ async function settings(epoch){
 async function draw(){
  const epoch=++viewEpoch;const hash=location.hash.slice(1),at=hash.indexOf('/');current=(at<0?hash:hash.slice(0,at))||'overview';if(!titles[current])current='overview';selection=at<0?null:decodeURIComponent(hash.slice(at+1));
  document.body.classList.remove('menu-open');$('#menu').setAttribute('aria-expanded','false');$('#crumb').textContent='Site editor / '+titles[current];document.querySelectorAll('.nav-item').forEach(a=>a.classList.toggle('active',a.dataset.tab===current));main.replaceChildren();window.scrollTo(0,0);
- try{if(current==='overview')overview();else if(factories[current])collection();else if(current==='pages')await pagesView(epoch);else if(current==='media')mediaView();else await settings(epoch);}catch(e){if(epoch===viewEpoch)main.append(node('p','panel',e.message));}
+ try{if(current==='overview')overview();else if(factories[current])collection();else if(current==='applicants')await applicantsView(epoch);else if(current==='pages')await pagesView(epoch);else if(current==='media')mediaView();else await settings(epoch);}catch(e){if(epoch===viewEpoch)main.append(node('p','panel',e.message));}
  updateStatus();
+}
+function showAuthScreen(needsSetup){
+ state=null;dirty=false;
+ $('#status').textContent=needsSetup?'Setup required':'Sign in';
+ $('#save').disabled=true;$('#preview').disabled=true;
+ const existing=$('#signout-btn');if(existing)existing.remove();
+ const card=panel(needsSetup?'Set up owner access':'Owner sign in');
+ card.style.maxWidth='460px';
+ card.append(node('p','muted',needsSetup?'Create an admin password (at least 8 characters) to lock this site editor.':'Enter your admin password to manage website content, jobs, and applicants.'));
+ const form=node('form');form.style.marginTop='18px';
+ const pwWrap=node('div','field'),pwLabel=node('label','',needsSetup?'New admin password':'Admin password'),pw=node('input');
+ pw.type='password';pw.required=true;pw.minLength=needsSetup?8:1;pw.autocomplete=needsSetup?'new-password':'current-password';
+ pwWrap.append(pwLabel,pw);form.append(pwWrap);
+ let confirmInput=null;
+ if(needsSetup){
+   const cWrap=node('div','field'),cLabel=node('label','','Confirm password');
+   confirmInput=node('input');confirmInput.type='password';confirmInput.required=true;confirmInput.minLength=8;confirmInput.autocomplete='new-password';
+   cWrap.append(cLabel,confirmInput);form.append(cWrap);
+ }
+ const submit=node('button','primary',needsSetup?'Create admin password':'Sign in');submit.type='submit';
+ const err=node('p','muted','');err.style.color='var(--accent)';err.style.marginTop='10px';
+ form.append(submit,err);
+ form.onsubmit=async e=>{
+   e.preventDefault();err.textContent='';
+   if(needsSetup&&pw.value!==confirmInput.value){err.textContent='Passwords do not match.';return;}
+   submit.disabled=true;
+   try{
+     const res=await fetch('/admin/api/auth/'+(needsSetup?'setup':'login'),{method:'POST',headers:{'Content-Type':'application/json','X-D2M-Editor':'1'},body:JSON.stringify({password:pw.value})});
+     const data=await res.json().catch(()=>({}));
+     if(!res.ok)throw Error(data.error||'Sign-in failed.');
+     authToken=data.token||'';
+     await bootEditor();
+   }catch(error){err.textContent=error.message||'Could not sign in.';}finally{submit.disabled=false;}
+ };
+ card.append(form);
+ main.replaceChildren(card);
+}
+async function bootEditor(){
+ const record=await api('state');
+ state=record.state;
+ if(!Array.isArray(state.data.jobs))state.data.jobs=[];
+ revision=record.revision;
+ setupNav();
+ await draw();
 }
 $('#save').onclick=async()=>{if(saving||!dirty)return;saving=true;updateStatus();document.body.inert=true;try{const r=await api('save',{state,revision});revision=r.revision;dirty=false;notify('Changes applied to the website.');}catch(e){notify(e.message,true);}finally{document.body.inert=false;saving=false;updateStatus();}};
 $('#preview').onclick=async()=>{
@@ -215,4 +359,14 @@ $('#preview').onclick=async()=>{
 $('#menu').onclick=()=>$('#menu').setAttribute('aria-expanded',String(document.body.classList.toggle('menu-open')));
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
 window.addEventListener('hashchange',()=>{if(state)draw();});
-(async()=>{try{const record=await api('state');state=record.state;revision=record.revision;setupNav();await draw();}catch(e){main.replaceChildren(node('h1','','Editor unavailable'),node('p','muted',e.message));}})();
+(async()=>{
+ try{
+  const authRes=await fetch('/admin/api/auth/status');
+  if(authRes.ok){
+    authMode=true;
+    const info=await authRes.json();
+    if(!info.authenticated){showAuthScreen(Boolean(info.needsSetup));return;}
+  }
+  await bootEditor();
+ }catch(e){main.replaceChildren(node('h1','','Editor unavailable'),node('p','muted',e.message));}
+})();

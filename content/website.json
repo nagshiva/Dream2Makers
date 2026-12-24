@@ -435,6 +435,7 @@
         "ctaHeading": "Interested in Building With Us?",
         "cta": "Tell us about yourself, your skills and the kind of work you would love to contribute to."
       },
+      "jobs": [],
       "contact": {
         "heading": "Let's Start a Conversation.",
         "intro": [
@@ -468,7 +469,7 @@
           ]
         ],
         "emails": {
-          "general": "",
+          "general": "contact@dream2makers.com",
           "business": "",
           "careers": ""
         },
@@ -476,9 +477,10 @@
         "applicationUrl": "",
         "formEndpoint": "",
         "social": {
-          "LinkedIn": "",
-          "Instagram": "",
-          "YouTube": ""
+          "Instagram": "https://www.instagram.com/dream2makers.official?lqvp=djBmc243eWp0dzEz",
+          "LinkedIn": "https://linkedin.com/company/dream2makers",
+          "YouTube": "https://youtube.com/@dream2makers.official?si=_-5Q-vv7aJbNHSUl",
+          "X": "https://x.com/dream2makers"
         }
       }
     },

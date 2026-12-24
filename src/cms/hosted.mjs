@@ -1,5 +1,6 @@
 // The build embeds the public assets, editor assets and first-deployment content.
 const recordKey='cms/website.json';
+const applicantsKey='cms/applicants.json';
 function storage(bucket) {
   return {
     async read(){const obj=await bucket.get(recordKey);return obj?{revision:obj.etag,state:currentPalette(await obj.json())}:{revision:'initial',state:INITIAL_STATE};},
@@ -8,6 +9,29 @@ function storage(bucket) {
       const result=await bucket.put(recordKey,JSON.stringify(state),{onlyIf,httpMetadata:{contentType:'application/json'}});
       if(!result)throw Error('This site changed in another editor. Reload before applying changes.');
       return result.etag;
+    },
+    async listApplicants(){const obj=await bucket.get(applicantsKey);if(!obj)return [];const list=await obj.json();return Array.isArray(list)?list:[];},
+    async addApplicant(entry){
+      for(let attempt=0;attempt<4;attempt++){
+        const obj=await bucket.get(applicantsKey);
+        const list=obj?await obj.json():[];
+        const next=[entry,...(Array.isArray(list)?list:[])];
+        const onlyIf=obj?{etagMatches:obj.etag}:{etagDoesNotMatch:'*'};
+        const res=await bucket.put(applicantsKey,JSON.stringify(next),{onlyIf,httpMetadata:{contentType:'application/json'}});
+        if(res)return entry;
+      }
+      throw Error('Could not save application right now. Please try again.');
+    },
+    async removeApplicant(id){
+      for(let attempt=0;attempt<4;attempt++){
+        const obj=await bucket.get(applicantsKey);
+        if(!obj)return false;
+        const list=await obj.json();
+        const next=(Array.isArray(list)?list:[]).filter(a=>a.id!==id);
+        const res=await bucket.put(applicantsKey,JSON.stringify(next),{onlyIf:{etagMatches:obj.etag},httpMetadata:{contentType:'application/json'}});
+        if(res)return true;
+      }
+      return false;
     },
     async upload(id,bytes,type){await bucket.put('media/'+id,bytes,{httpMetadata:{contentType:type}});}
   };
@@ -25,6 +49,18 @@ export default {
   const url=new URL(req.url),path=url.pathname;
   const admin=path==='/admin'||path.startsWith('/admin/');
   try {
+    if(path==='/api/applications'&&req.method==='POST'){
+      try{
+        const text=await req.text();
+        if(text.length>65536)return json({error:'Application payload is too large.'},400);
+        const payload=JSON.parse(text);
+        const s=storage(env.BUCKET);
+        const {state}=await s.read();
+        const entry=validateApplication(payload,state.data.jobs);
+        await s.addApplicant(entry);
+        return json({ok:true,id:entry.id},201);
+      }catch(e){return json({error:e.message||'Could not submit application.'},400);}
+    }
     if(admin){
       const id=req.headers.get('oai-authenticated-user-id');
       const email=req.headers.get('oai-authenticated-user-email')||'';

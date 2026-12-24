@@ -22,12 +22,90 @@ async function limitedBody(req,max) {
     if(size>max){await reader.cancel();throw Error('File exceeds the upload limit.');}chunks.push(value);}
   const merged=new Uint8Array(size);let i=0;for(const part of chunks){merged.set(part,i);i+=part.byteLength;}return merged.buffer;
 }
+export function sameHostOrigin(req,url){
+  const origin=req.headers.get('Origin');
+  if(!origin) return false;
+  try {
+    const parsed=new URL(origin);
+    const forwardedHost=(req.headers.get('X-Forwarded-Host')||'').split(',')[0].trim();
+    const host=forwardedHost||req.headers.get('Host')||url.host;
+    return parsed.host===host||origin===url.origin;
+  } catch {
+    return false;
+  }
+}
+export function validateApplication(payload,jobs=[]){
+  const jobSlug=String(payload?.jobSlug||'').trim();
+  const job=(jobs||[]).find(j=>j.published&&j.slug===jobSlug);
+  if(!job) throw Error('This job posting is no longer accepting applications.');
+  const name=String(payload?.name||'').trim().replace(/[\u0000-\u001f\u007f]/g,' ');
+  const email=String(payload?.email||'').trim().toLowerCase();
+  const phone=String(payload?.phone||'').trim().replace(/[\u0000-\u001f\u007f]/g,' ');
+  const portfolioUrl=String(payload?.portfolioUrl||'').trim();
+  const message=String(payload?.message||'').trim().replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,'');
+  if(!name||name.length>150) throw Error('Please enter your full name (up to 150 characters).');
+  if(!email||email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw Error('Please enter a valid email address.');
+  if(phone.length>40) throw Error('Phone number must be 40 characters or fewer.');
+  if(portfolioUrl){
+    if(portfolioUrl.length>500) throw Error('Portfolio or resume URL is too long.');
+    let parsedUrl;
+    try { parsedUrl=new URL(portfolioUrl); } catch { throw Error('Enter a valid http:// or https:// URL.'); }
+    if(!['https:','http:'].includes(parsedUrl.protocol)) throw Error('Enter a valid http:// or https:// URL.');
+  }
+  if(!message||message.length>8000) throw Error('Please include a short cover note (up to 8,000 characters).');
+  return {
+    id:crypto.randomUUID(),
+    jobSlug:job.slug,
+    jobTitle:String(job.title||job.slug).slice(0,200),
+    name,
+    email,
+    phone,
+    portfolioUrl,
+    message,
+    submittedAt:new Date().toISOString()
+  };
+}
+function csvCell(value){
+  let s=String(value??'');
+  if(/^[=+\-@\t\r]/.test(s)) s="'"+s;
+  return '"'+s.replaceAll('"','""')+'"';
+}
+export function applicantsToCsv(rows){
+  const header=['Application ID','Job Slug','Job Title','Applicant Name','Email','Phone','Portfolio / Resume URL','Message','Submitted At'];
+  const lines=[header.map(csvCell).join(',')];
+  for(const r of rows){
+    lines.push([r.id,r.jobSlug,r.jobTitle,r.name,r.email,r.phone,r.portfolioUrl,r.message,r.submittedAt].map(csvCell).join(','));
+  }
+  return '\uFEFF'+lines.join('\r\n')+'\r\n';
+}
+function csvFilename(jobSlug){
+  const safe=jobSlug&&/^[a-z0-9-]+$/.test(jobSlug)?jobSlug:'all-jobs';
+  return 'dream2makers-applicants-'+safe+'.csv';
+}
 export async function adminAPI(req,store){
   const url=new URL(req.url),action=url.pathname.slice('/admin/api/'.length);
   try {
     if(req.method==='GET'&&action==='state')return json(await store.read());
+    if(req.method==='GET'&&action==='applicants'){
+      const job=(url.searchParams.get('job')||'').trim();
+      const all=store.listApplicants?await store.listApplicants():[];
+      const filtered=job&&job!=='all'?all.filter(a=>a.jobSlug===job):all;
+      return json({applicants:filtered,total:all.length});
+    }
+    if(req.method==='GET'&&action==='applicants.csv'){
+      const job=(url.searchParams.get('job')||'').trim();
+      const all=store.listApplicants?await store.listApplicants():[];
+      const filtered=job&&job!=='all'?all.filter(a=>a.jobSlug===job):all;
+      const csv=applicantsToCsv(filtered);
+      return new Response(csv,{status:200,headers:{
+        'Content-Type':'text/csv; charset=utf-8',
+        'Content-Disposition':'attachment; filename="'+csvFilename(job)+'"',
+        'Cache-Control':'no-store',
+        'X-Content-Type-Options':'nosniff'
+      }});
+    }
     if(req.method!=='POST')return json({error:'Method unavailable.'},405);
-    if(req.headers.get('Origin')!==url.origin||req.headers.get('X-D2M-Editor')!=='1')return json({error:'Open the editor in its own window.'},403);
+    if(!sameHostOrigin(req,url)||req.headers.get('X-D2M-Editor')!=='1')return json({error:'Open the editor in its own window.'},403);
     if(action==='upload'){
       const bytes=await limitedBody(req,32*1024*1024);
       const ext=fileFormat(bytes),id=crypto.randomUUID()+'.'+ext;
@@ -35,6 +113,12 @@ export async function adminAPI(req,store){
       return json({src:'/uploads/'+id,name:(url.searchParams.get('name')||id).slice(0,150),type:mediaTypes[ext].startsWith('video/')?'video':'image',size:bytes.byteLength},201);
     }
     const body=JSON.parse(new TextDecoder().decode(await limitedBody(req,4*1024*1024)));
+    if(action==='applicants/delete'){
+      const id=String(body?.id||'').trim();
+      if(!id||!store.removeApplicant)throw Error('Invalid applicant.');
+      await store.removeApplicant(id);
+      return json({ok:true});
+    }
     if(!body.state||body.state.version!==1)throw Error('This editor could not read the site data.');
     body.state=currentPalette(body.state);
     const site=siteModel(body.state);

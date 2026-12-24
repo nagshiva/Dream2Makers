@@ -3,10 +3,10 @@ import { navigation } from '../data/navigation.ts';
 import { divisionPage, divisions } from '../data/divisions.ts';
 import { projectPage, categories, projects } from '../data/projects.ts';
 import { researchPage, domains, researchEntries } from '../data/research.ts';
-import { careers } from '../data/careers.ts';
+import { careers, jobs } from '../data/careers.ts';
 import { contact } from '../data/contact.ts';
 import { freshState } from './model.mjs';
-export const seed = freshState({company,navigation,divisionPage,divisions,projectPage,categories,projects,researchPage,domains,researchEntries,careers,contact});
+export const seed = freshState({company,navigation,divisionPage,divisions,projectPage,categories,projects,researchPage,domains,researchEntries,careers,jobs,contact});
 
 seed.media = [
   {

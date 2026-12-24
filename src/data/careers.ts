@@ -10,3 +10,17 @@ export const careers = {
   who:'Whether you are an experienced professional, a student, a recent graduate or an independent creator, we value people who are willing to learn, contribute and take ownership of their work.',
   ctaHeading:'Interested in Building With Us?', cta:'Tell us about yourself, your skills and the kind of work you would love to contribute to.'
 };
+
+export interface JobPosting {
+  slug: string;
+  title: string;
+  department: string;
+  location: string;
+  employmentType: string;
+  salaryPackage: string;
+  published: boolean;
+  summary: string;
+  description: string;
+}
+
+export const jobs: JobPosting[] = [];

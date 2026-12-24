@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { siteModel } from '../src/cms/model.mjs';
 import { readRecord } from './cms-store.mjs';
 const {state}=readRecord();
-const {projects,categories}=state.data;
+const {projects,categories,jobs=[],contact}=state.data;
 
 const dist=fileURLToPath(new URL('../dist/', import.meta.url));
 const fileFor=path=>join(dist,path.endsWith('/')?path+'index.html':path);
@@ -33,4 +33,11 @@ for(const cat of categories) {
  assert.equal((html.match(/class="project-card"/g)||[]).length,projects.filter(p=>p.published&&(cat.slug==='all'||p.filter===cat.slug)).length,path);
 }
 for(const p of projects) assert.equal(existsSync(fileFor('/projects/'+p.slug+'/')),p.published,'Project visibility '+p.slug);
-console.log('Verified '+seen.size+' page titles, heading structure, image descriptions, '+links+' local links/assets/anchors, and every project filter.');
+for(const j of jobs) assert.equal(existsSync(fileFor('/careers/'+j.slug+'/')),j.published,'Job visibility '+j.slug);
+const homeHtml=readFileSync(fileFor('/'),'utf8');
+assert(homeHtml.includes('careers/index.html')||homeHtml.includes('/careers/'),'Header missing Careers link');
+for(const [,url] of Object.entries(contact.social||{}).filter(([,v])=>v)){
+ assert(homeHtml.includes(url.replaceAll('&','&amp;')),'Footer missing social link '+url);
+}
+if(contact.emails?.general) assert(homeHtml.includes('mailto:'+contact.emails.general),'Footer missing email '+contact.emails.general);
+console.log('Verified '+seen.size+' page titles, heading structure, image descriptions, '+links+' local links/assets/anchors, every project filter, jobs, and footer links.');

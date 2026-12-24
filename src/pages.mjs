@@ -75,13 +75,38 @@ function researchPages(){
   return page('/research/'+e.slug+'/',e.title,e.summary,pageHero({trail:[['Research','/research/'],[e.title]],kicker:e.type,title:e.title,body:[e.summary]})+block(`<div class="article">${e.sections.map(([t,b])=>`<section><h2>${esc(t)}</h2><p>${esc(b)}</p></section>`).join('')}${project?textLink('Explore the '+project.title,'/projects/'+project.slug+'/'):''}</div>`)+callout('Research collaboration',r.collaborationHeading,r.collaboration,button('Contact the Team','/contact/?type=institutions')));
  })];
 }
-function careersPage(){
- const c=careers;const apply=contact.applicationUrl||(contact.emails.careers?'mailto:'+contact.emails.careers+'?subject=Expression%20of%20interest':'/contact/?type=careers#enquiry');
- return page('/careers/','Careers & Opportunities',c.intro[0],pageHero({trail:[['Careers']],kicker:'Careers / Join us',title:c.heading,body:c.intro,actions:button('Express Your Interest',apply)})+
- block(split(eyebrow('Working together')+'<h2>Why Dream2Makers?</h2>',steps(c.reasons.map(s=>[s,'']))))+
- block(sectionTitle('Areas of opportunity','Where you could contribute.')+'<p class="section-note">These are potential recruitment areas. Current vacancies will be listed separately when confirmed.</p>'+grid(c.areas.map(([t,rows])=>focusPanel(t,rows))),'light-grey')+
- block(split(eyebrow('Who can join?')+'<h2>People who build.</h2>',paragraphs([c.who])))+
- callout('Join our team',c.ctaHeading,c.cta,button('Express Your Interest',apply)));
+function careersPages(){
+ const c=careers;
+ const visibleJobs=(data.jobs||[]).filter(j=>j.published);
+ const apply=contact.applicationUrl||(contact.emails.careers?'mailto:'+contact.emails.careers+'?subject=Expression%20of%20interest':contact.emails.general?'mailto:'+contact.emails.general+'?subject=Expression%20of%20interest':'/contact/?type=careers#enquiry');
+ const jobCard=j=>{
+   const meta=[j.department,j.location,j.employmentType].filter(Boolean).map(esc).join(' <i>/</i> ');
+   return `<a class="job-card" href="/careers/${esc(j.slug)}/"><div>${meta?`<span class="mini">${meta}</span>`:eyebrow('Open role')}<h3>${esc(j.title)}</h3>${j.summary?`<p>${esc(j.summary)}</p>`:''}${j.salaryPackage?`<p class="job-salary">Package: ${esc(j.salaryPackage)}</p>`:''}</div><span class="circle-arrow">${icon('diagonal',23)}</span></a>`;
+ };
+ const openings=block(sectionTitle('Open positions',visibleJobs.length?'Current openings.':'Open roles.',visibleJobs.length?`<span class="result-count">${visibleJobs.length} ${visibleJobs.length===1?'role':'roles'}</span>`:'')+(visibleJobs.length?`<div class="job-list">${visibleJobs.map(jobCard).join('')}</div>`:'<p class="section-note">No open positions are listed at the moment. You can still express your interest using the link below.</p>'),'dark');
+ const overview=page('/careers/','Careers & Opportunities',c.intro[0],pageHero({trail:[['Careers']],kicker:'Careers / Join us',title:c.heading,body:c.intro,actions:button(visibleJobs.length?'View Open Roles':'Express Your Interest',visibleJobs.length?'#open-positions':apply)})+
+  openings.replace('<section class="section dark"','<section class="section dark" id="open-positions"')+
+  block(split(eyebrow('Working together')+'<h2>Why Dream2Makers?</h2>',steps(c.reasons.map(s=>[s,'']))))+
+  block(sectionTitle('Areas of opportunity','Where you could contribute.')+'<p class="section-note">These are potential recruitment areas. Current vacancies are listed above.</p>'+grid(c.areas.map(([t,rows])=>focusPanel(t,rows))),'light-grey')+
+  block(split(eyebrow('Who can join?')+'<h2>People who build.</h2>',paragraphs([c.who])))+
+  callout('Join our team',c.ctaHeading,c.cta,button('Express Your Interest',apply)));
+ const detailPages=visibleJobs.map(j=>{
+   const specs=[
+     ['Department',j.department],
+     ['Location',j.location],
+     ['Employment type',j.employmentType],
+     ['Salary package',j.salaryPackage]
+   ].filter(([,v])=>v);
+   const desc=String(j.description||'').split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean).map(p=>`<p>${esc(p).replaceAll('\n','<br>')}</p>`).join('');
+   const specHtml=specs.length?`<dl class="spec-list">${specs.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`:'';
+   const formFields=`<div class="fields"><label>Full name<input name="name" autocomplete="name" maxlength="150" required></label><label>Email address<input name="email" autocomplete="email" type="email" maxlength="254" required></label><label>Phone number <small>(optional)</small><input name="phone" autocomplete="tel" maxlength="40"></label><label>Portfolio / Resume URL <small>(optional)</small><input name="portfolioUrl" type="url" placeholder="https://..." maxlength="500"></label><label class="field-wide">Cover note / experience<textarea name="message" maxlength="8000" rows="5" placeholder="Tell us about your background, relevant projects, and why you're interested in this role." required></textarea></label></div>`;
+   const applyPanel=`<div class="enquiry-panel" id="apply">${eyebrow('Apply now')}<h2>Apply for ${esc(j.title)}.</h2><p>Submit your details directly to our hiring team.</p><form id="application-form" class="js-only" data-job-slug="${esc(j.slug)}" data-job-title="${esc(j.title)}">${formFields}<button class="btn btn-solid" type="submit">Submit application${icon('arrow',17)}</button><p class="form-status" role="status" aria-live="polite"></p></form><noscript><p>Enable JavaScript to submit your application.</p></noscript></div>`;
+   return page('/careers/'+j.slug+'/',j.title,j.summary||j.title+' at Dream2Makers.',pageHero({trail:[['Careers','/careers/'],[j.title]],kicker:[j.department||'Careers',j.employmentType].filter(Boolean).join(' / '),title:j.title,body:j.summary?[j.summary]:[],actions:button('Apply for this role','#apply')})+
+     (specHtml?block(split(eyebrow('Role details')+'<h2>Overview.</h2>',specHtml),'paper'):'')+
+     block(`<div class="article"><section><h2>Role description</h2>${desc||'<p>Details for this role will be shared during the conversation.</p>'}</section></div>`,'light-grey')+
+     block(`<div class="job-apply-wrap">${applyPanel}</div>`,'paper'));
+ });
+ return [overview,...detailPages];
 }
 function contactPage(){
  const c=contact;const hasEmail=Object.values(c.emails).some(Boolean);
@@ -92,13 +117,14 @@ function contactPage(){
  const form=`<div class="enquiry-panel" id="enquiry">${eyebrow('Your enquiry')}<h2>${external?'Send an enquiry.':hasEmail?'Get in touch.':'Prepare an enquiry.'}</h2><p>${note}</p><form id="enquiry-form" class="js-only" data-endpoint="${esc(c.formEndpoint)}" data-emails="${esc(JSON.stringify(c.emails))}">${fields}<button class="btn btn-solid" type="submit">${external?'Send enquiry':hasEmail?'Continue to email':'Download enquiry draft'}${icon('arrow',17)}</button><p class="form-status" role="status" aria-live="polite"></p></form><noscript><p>Enable JavaScript to use the enquiry form.</p></noscript></div>`;
  const details=Object.entries(c.emails).filter(([,v])=>v).map(([k,v])=>`<p>${esc(k[0].toUpperCase()+k.slice(1))} email<br><a href="mailto:${esc(v)}">${esc(v)}</a></p>`).join('');
  return page('/contact/','Contact Dream2Makers',c.intro[0],pageHero({trail:[['Contact']],kicker:'Contact',title:c.heading,body:c.intro})+
- block(`<div class="contact-grid"><div>${eyebrow('Contact categories')}<h2>How can we help?</h2><div class="enquiry-list">${cats.join('')}</div><div class="contact-details"><strong>${esc(company.name)}</strong><p>${esc(company.legalName)}</p>${details}${c.location?`<p>${esc(c.location)}</p>`:''}${Object.entries(c.social).filter(([,u])=>u).map(([t,u])=>textLink(t,u)).join('')}</div></div>${form}</div>`));
+ block(`<div class="contact-grid"><div>${eyebrow('Contact categories')}<h2>How can we help?</h2><div class="enquiry-list">${cats.join('')}</div><div class="contact-details"><strong>${esc(company.name)}</strong><p>${esc(company.legalName)}</p>${details}${c.location?`<p>${esc(c.location)}</p>`:''}${Object.entries(c.social).filter(([,u])=>u).map(([t,u])=>`<a class="text-link" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}${icon('diagonal',15)}</a>`).join('')}</div></div>${form}</div>`));
 }
 function legalPage(privacy){
  const heading=privacy?'Privacy Policy':'Terms of Use';
  const rows=privacy?[
  ['Browsing this website','The corporate pages are static. The site does not use advertising cookies or add third-party analytics. Your browser uses session storage to remember that you have seen the introductory animation.'],
  ['Enquiries',contact.formEndpoint?'When you submit an enquiry, the configured form provider receives the details you enter so the team can respond.':Object.values(contact.emails).some(Boolean)?'Email links open your own email application. Your email provider handles any message you choose to send.':'The enquiry draft is created on your device. The website does not transmit the contents of a downloaded draft.'],
+ ['Job applications','When you apply for an open role, your submitted details are stored so the Dream2Makers team can review your application.'],
  ['Hosting','The hosting provider handles network requests needed to serve these pages.'],
  ['Questions','The Contact page lists the communication channels currently available.']
  ]:[
@@ -110,7 +136,7 @@ function legalPage(privacy){
  return page(privacy?'/privacy/':'/terms/',heading,heading+' for the Dream2Makers corporate website.',pageHero({trail:[[heading]],kicker:'Website information',title:heading})+block(`<div class="article">${rows.map(([t,b])=>`<section><h2>${esc(t)}</h2><p>${esc(b)}</p></section>`).join('')}${textLink('Contact Dream2Makers','/contact/')}</div>`));
 }
 function allPages(){
- return [home(),about(),...divisionPages(),...categories.map(catalogue),...visibleProjects.map(projectDetail),...researchPages(),careersPage(),contactPage(),legalPage(true),legalPage(false)];
+ return [home(),about(),...divisionPages(),...categories.map(catalogue),...visibleProjects.map(projectDetail),...researchPages(),...careersPages(),contactPage(),legalPage(true),legalPage(false)];
 }
 const notFound=()=>page('/404.html','Page not found','This address is unavailable.',pageHero({trail:[['Page not found']],kicker:'404',title:'Page not found.',body:['This page may have moved or is awaiting publication.'],actions:button('Return Home','/')+button('Explore Our Work','/projects/','outline')}),{noindex:true});
 
