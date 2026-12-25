@@ -22,6 +22,11 @@ async function limitedBody(req,max) {
     if(size>max){await reader.cancel();throw Error('File exceeds the upload limit.');}chunks.push(value);}
   const merged=new Uint8Array(size);let i=0;for(const part of chunks){merged.set(part,i);i+=part.byteLength;}return merged.buffer;
 }
+const trustedOrigins = new Set([
+  'https://www.dream2makers.com',
+  'https://dream2makers.com',
+  'https://admin.dream2makers.com'
+]);
 export function sameHostOrigin(req,url){
   const origin=req.headers.get('Origin');
   if(!origin) return false;
@@ -29,7 +34,7 @@ export function sameHostOrigin(req,url){
     const parsed=new URL(origin);
     const forwardedHost=(req.headers.get('X-Forwarded-Host')||'').split(',')[0].trim();
     const host=forwardedHost||req.headers.get('Host')||url.host;
-    return parsed.host===host||origin===url.origin;
+    return parsed.host===host||origin===url.origin||trustedOrigins.has(parsed.origin);
   } catch {
     return false;
   }

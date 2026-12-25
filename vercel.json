@@ -11,7 +11,7 @@
           "value": "admin.dream2makers.com"
         }
       ],
-      "destination": "https://ais-pre-svkbidm6i7yznrgai7oya5-216150683573.asia-southeast1.run.app/admin/",
+      "destination": "https://www.dream2makers.com/admin/",
       "permanent": false
     },
     {
@@ -22,14 +22,30 @@
           "value": "admin.dream2makers.com"
         }
       ],
-      "destination": "https://ais-pre-svkbidm6i7yznrgai7oya5-216150683573.asia-southeast1.run.app/admin/",
+      "destination": "https://www.dream2makers.com/admin/",
       "permanent": false
     }
   ],
   "rewrites": [
     {
+      "source": "/admin",
+      "destination": "https://ais-pre-svkbidm6i7yznrgai7oya5-216150683573.asia-southeast1.run.app/admin/"
+    },
+    {
+      "source": "/admin/",
+      "destination": "https://ais-pre-svkbidm6i7yznrgai7oya5-216150683573.asia-southeast1.run.app/admin/"
+    },
+    {
+      "source": "/admin/:path*",
+      "destination": "https://ais-pre-svkbidm6i7yznrgai7oya5-216150683573.asia-southeast1.run.app/admin/:path*"
+    },
+    {
       "source": "/api/:path*",
       "destination": "https://ais-pre-svkbidm6i7yznrgai7oya5-216150683573.asia-southeast1.run.app/api/:path*"
+    },
+    {
+      "source": "/uploads/:path*",
+      "destination": "https://ais-pre-svkbidm6i7yznrgai7oya5-216150683573.asia-southeast1.run.app/uploads/:path*"
     }
   ]
 }
