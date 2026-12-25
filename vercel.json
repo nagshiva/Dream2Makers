@@ -8,28 +8,6 @@
       "has": [
         {
           "type": "host",
-          "value": "www.dream2makers.com"
-        }
-      ],
-      "destination": "/admin/",
-      "permanent": false
-    },
-    {
-      "source": "/",
-      "has": [
-        {
-          "type": "host",
-          "value": "dream2makers.com"
-        }
-      ],
-      "destination": "/admin/",
-      "permanent": false
-    },
-    {
-      "source": "/",
-      "has": [
-        {
-          "type": "host",
           "value": "admin.dream2makers.com"
         }
       ],
