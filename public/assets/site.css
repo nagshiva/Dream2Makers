@@ -25,9 +25,9 @@ h2{font-size:clamp(2.1rem,4vw,4.35rem)}h3{letter-spacing:-.035em;line-height:1.2
 .dark .eyebrow,.callout .eyebrow,.inner-hero .eyebrow{color:var(--orange)}
 .header{position:relative;z-index:5;background:var(--night);color:var(--text);border-bottom:1px solid var(--line)}
 .nav-wrap{min-height:80px;display:flex;align-items:center;justify-content:space-between;gap:24px}
-.brand{display:inline-flex;flex-direction:column;align-items:center;text-align:center;color:var(--text);width:max-content;max-width:100%;line-height:1;flex-shrink:0}
+.brand{display:inline-flex;flex-direction:column;align-items:flex-end;text-align:right;color:var(--text);width:max-content;max-width:100%;line-height:1;flex-shrink:0}
 .brand-type{font-family:var(--sans);font-size:clamp(21px,1.9vw,29px);font-weight:760;letter-spacing:-.058em;padding-left:0;text-transform:none;color:var(--text);line-height:1}.brand-type span{color:var(--orange)}
-.brand small{font-family:var(--sans);font-size:clamp(12.5px,1.12vw,17px);font-weight:700;letter-spacing:-.03em;padding-left:0;margin-right:0;text-transform:none;margin-top:2px;line-height:1;color:var(--text);text-align:center;align-self:center}.brand img{max-width:200px;max-height:49px;object-fit:contain}
+.brand small{font-family:var(--mono);font-size:clamp(10.5px,.82vw,12.8px);font-weight:500;letter-spacing:.09em;margin-right:-.09em;padding-left:0;text-transform:none;margin-top:5px;line-height:1.1;color:var(--body);text-align:right;align-self:flex-end}.brand img{max-width:200px;max-height:49px;object-fit:contain}
 .nav{display:flex;align-items:center;gap:clamp(14px,2vw,34px);font-size:.86rem;font-weight:550}
 .nav a{min-height:44px;display:inline-flex;align-items:center;color:var(--body);position:relative;gap:7px;white-space:nowrap}
 .nav a:hover,.nav a.active{color:var(--text)}.nav a.active:not(:last-child)::before{content:"";background:var(--orange);border-radius:50%;width:5px;height:5px;position:absolute;top:calc(50% - 2px);left:-11px}
@@ -115,9 +115,9 @@ h2{font-size:clamp(2.1rem,4vw,4.35rem)}h3{letter-spacing:-.035em;line-height:1.2
 .footer{background:var(--night);color:var(--text);padding:76px 0 32px;border-top:1px solid var(--line);position:relative}
 .footer::before{content:"";position:absolute;top:-1px;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--orange) 22%,var(--orange) 42%,transparent 85%);opacity:.65}
 .footer-grid{display:grid;grid-template-columns:1.55fr .75fr 1fr .95fr;gap:clamp(32px,4.5vw,76px);padding-bottom:52px;align-items:start}
-.footer-brand{align-items:center;text-align:center}
+.footer-brand{align-items:flex-end;text-align:right}
 .footer-brand .brand-type{font-family:var(--sans);font-size:clamp(26px,2.2vw,34px);line-height:1;font-weight:760;letter-spacing:-.058em;padding-left:0;text-transform:none;color:var(--text);display:block}
-.footer-brand small{font-family:var(--sans);font-size:clamp(15.5px,1.3vw,20px);font-weight:700;letter-spacing:-.03em;padding-left:0;margin-right:0;text-transform:none;color:var(--text);margin-top:3px;line-height:1;text-align:center;align-self:center;display:block}
+.footer-brand small{font-family:var(--mono);font-size:clamp(12px,.95vw,14.8px);font-weight:500;letter-spacing:.09em;margin-right:-.09em;padding-left:0;text-transform:none;color:var(--body);margin-top:6px;line-height:1.1;text-align:right;align-self:flex-end;display:block}
 .footer-brand-col .footer-tag{margin-top:22px;color:var(--orange);font-family:var(--mono);font-size:.73rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase}
 .footer-brand-col .footer-summary{margin-top:12px;color:var(--body);font-size:.93rem;line-height:1.68;max-width:390px}
 .footer-social,.social-row{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:24px}
@@ -181,7 +181,7 @@ html:not(.js) .js-only{display:none}
  .footer{padding:56px 0 28px}
  .footer-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 20px}
  .footer-grid>div:first-child{grid-column:1/-1}
- .footer-brand .brand-type{font-size:28px;letter-spacing:-.058em;padding-left:0}.footer-brand small{font-size:16.5px;letter-spacing:-.03em;padding-left:0;margin-right:0}
+ .footer-brand .brand-type{font-size:28px;letter-spacing:-.058em;padding-left:0}.footer-brand small{font-size:12px;letter-spacing:.09em;margin-right:-.09em;padding-left:0}
  .footer-social,.social-row{gap:11px}
  .social-btn{flex:0 0 42px;width:42px;height:42px}
 }

@@ -25,5 +25,11 @@
       "destination": "https://ais-pre-svkbidm6i7yznrgai7oya5-216150683573.asia-southeast1.run.app/admin/",
       "permanent": false
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://ais-pre-svkbidm6i7yznrgai7oya5-216150683573.asia-southeast1.run.app/api/:path*"
+    }
   ]
 }
