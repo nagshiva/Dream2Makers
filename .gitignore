@@ -5,3 +5,6 @@ node_modules/
 
 content/.saving
 content/.pending-*.json
+content/admin-auth.json
+content/applicants.json
+content/enquiries.json

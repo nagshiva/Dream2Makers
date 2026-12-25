@@ -1,7 +1,21 @@
 {
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "installCommand": "true",
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "admin.dream2makers.com"
+        }
+      ],
+      "destination": "https://ais-pre-svkbidm6i7yznrgai7oya5-216150683573.asia-southeast1.run.app/admin/",
+      "permanent": false
+    },
+    {
+      "source": "/:path+",
       "has": [
         {
           "type": "host",
