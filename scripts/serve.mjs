@@ -11,11 +11,14 @@ import {
   readApplicants,
   addApplicant,
   deleteApplicant,
+  readEnquiries,
+  addEnquiry,
+  deleteEnquiry,
   adminAuthStatus,
   claimAdminPassword,
   verifyAdminPassword
 } from './cms-store.mjs';
-import { adminAPI, json, sameHostOrigin, validateApplication } from '../src/cms/api.mjs';
+import { adminAPI, json, sameHostOrigin, validateApplication, validateEnquiry } from '../src/cms/api.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const dist = resolve(root, 'dist');
@@ -143,6 +146,8 @@ const store = {
   save: (state, expected) => saveRecord(state, expected).revision,
   listApplicants: readApplicants,
   removeApplicant: deleteApplicant,
+  listEnquiries: readEnquiries,
+  removeEnquiry: deleteEnquiry,
   upload(id, bytes) {
     mkdirSync(mediaDir, { recursive: true });
     writeFileSync(join(mediaDir, id), new Uint8Array(bytes), { flag: 'wx' });
@@ -192,6 +197,28 @@ const server = createServer(async (req, res) => {
         await sendWebResponse(res, json({ ok: true, id: entry.id }, 201));
       } catch (err) {
         await sendWebResponse(res, json({ error: err.message || 'Could not submit application.' }, 400));
+      }
+      return;
+    }
+
+    // Public contact enquiry submission
+    if (pathname === '/api/enquiries') {
+      if (req.method !== 'POST') {
+        await sendWebResponse(res, json({ error: 'Method unavailable.' }, 405));
+        return;
+      }
+      if (!allowRate('enquiry:' + clientIp(req), 20, 10 * 60 * 1000)) {
+        await sendWebResponse(res, json({ error: 'Too many submissions. Please wait a few minutes.' }, 429));
+        return;
+      }
+      try {
+        const payload = await readJsonBody(req, 65536);
+        const { state } = readRecord();
+        const entry = validateEnquiry(payload, state.data.contact?.categories || []);
+        addEnquiry(entry);
+        await sendWebResponse(res, json({ ok: true, id: entry.id }, 201));
+      } catch (err) {
+        await sendWebResponse(res, json({ error: err.message || 'Could not submit enquiry.' }, 400));
       }
       return;
     }
@@ -264,6 +291,10 @@ const server = createServer(async (req, res) => {
     }
 
     // Admin static UI shell
+    if (url.hostname.startsWith('admin.') && pathname === '/') {
+      res.writeHead(302, { Location: '/admin/' }).end();
+      return;
+    }
     if (pathname === '/admin') {
       res.writeHead(302, { Location: '/admin/' }).end();
       return;

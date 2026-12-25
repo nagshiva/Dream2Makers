@@ -4,14 +4,14 @@ import { extname, join, relative, resolve, sep } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { Readable } from 'node:stream';
-import { projectRoot, readRecord, saveRecord, readApplicants, deleteApplicant } from './cms-store.mjs';
+import { projectRoot, readRecord, saveRecord, readApplicants, deleteApplicant, readEnquiries, deleteEnquiry } from './cms-store.mjs';
 import { adminAPI, mediaTypes } from '../src/cms/api.mjs';
 let key=randomBytes(32).toString('hex');
 const session=randomBytes(32).toString('hex');
 const dist=resolve(projectRoot,'dist'),admin=resolve(projectRoot,'admin');
 const mime={...mediaTypes,html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',js:'text/javascript; charset=utf-8',svg:'image/svg+xml',xml:'application/xml',txt:'text/plain; charset=utf-8'};
 const mediaDir=join(projectRoot,'public','uploads');
-const store={read:readRecord,save:(s,v)=>saveRecord(s,v).revision,listApplicants:readApplicants,removeApplicant:deleteApplicant,upload(id,bytes){mkdirSync(mediaDir,{recursive:true});writeFileSync(join(mediaDir,id),new Uint8Array(bytes),{flag:'wx'});}};
+const store={read:readRecord,save:(s,v)=>saveRecord(s,v).revision,listApplicants:readApplicants,removeApplicant:deleteApplicant,listEnquiries:readEnquiries,removeEnquiry:deleteEnquiry,upload(id,bytes){mkdirSync(mediaDir,{recursive:true});writeFileSync(join(mediaDir,id),new Uint8Array(bytes),{flag:'wx'});}};
 const server=createServer(async (req,res)=>{
  try{
   const origin='http://127.0.0.1:'+server.address().port;

@@ -58,7 +58,7 @@
   document.addEventListener('click', e => {
     if (nav.classList.contains('is-open') && !e.target.closest('.header')) showNav(false);
   });
-  matchMedia('(min-width:761px)').addEventListener('change', e => { if (e.matches) showNav(false); });
+  matchMedia('(min-width:821px)').addEventListener('change', e => { if (e.matches) showNav(false); });
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const finePointer = matchMedia('(pointer: fine)').matches;
@@ -161,8 +161,11 @@
     });
   }
 
-  // Smooth scroll-triggered reveal animations
-  const revealTargets = document.querySelectorAll([
+  // Smooth scroll-triggered reveal animations across all devices & viewport sizes
+  const revealTargets = Array.from(document.querySelectorAll([
+    '.home-hero .hero-copy',
+    '.home-hero .hero-art',
+    '.inner-split > *',
     '.section-head',
     '.editorial-split > *',
     '.division-card',
@@ -181,34 +184,60 @@
     '.article section',
     '.footer-brand-col',
     '.footer-col'
-  ].join(','));
-  if (!reducedMotion && 'IntersectionObserver' in window && revealTargets.length) {
+  ].join(','))).filter(el => !el.closest('#intro'));
+
+  if (!reducedMotion && revealTargets.length) {
     const groups = new Map();
     revealTargets.forEach(el => {
-      if (el.closest('#intro') || el.closest('.inner-hero') || el.closest('.home-hero')) return;
       el.classList.add('reveal');
       const parent = el.parentElement;
       const idx = groups.get(parent) || 0;
       groups.set(parent, idx + 1);
-      if (idx > 0) el.style.transitionDelay = Math.min(idx * 70, 280) + 'ms';
+      if (idx > 0) el.style.transitionDelay = Math.min(idx * 65, 260) + 'ms';
     });
-    const observer = new IntersectionObserver((entries, obs) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-          obs.unobserve(entry.target);
-        }
+
+    const revealEl = (el, obs) => {
+      if (el.classList.contains('is-visible')) return;
+      el.classList.add('is-visible');
+      if (obs) obs.unobserve(el);
+    };
+
+    const observer = 'IntersectionObserver' in window
+      ? new IntersectionObserver((entries, obs) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting || entry.boundingClientRect.top < window.innerHeight * 0.96) {
+              revealEl(entry.target, obs);
+            }
+          }
+        }, { threshold: 0.01, rootMargin: '0px 0px -12px 0px' })
+      : null;
+
+    const revealVisible = () => {
+      const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+      for (const el of revealTargets) {
+        if (el.classList.contains('is-visible')) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= vh * 0.96 && rect.bottom >= -40) revealEl(el, observer);
       }
-    }, { threshold: 0.1, rootMargin: '0px 0px -42px 0px' });
-    revealTargets.forEach(el => {
-      if (!el.classList.contains('reveal')) return;
-      const rect = el.getBoundingClientRect();
-      if (rect.top < window.innerHeight * 0.94) {
-        el.classList.add('is-visible');
-      } else {
-        observer.observe(el);
-      }
-    });
+    };
+
+    if (observer) revealTargets.forEach(el => observer.observe(el));
+    revealVisible();
+
+    let scrollCheckTick = false;
+    const scheduleCheck = () => {
+      if (scrollCheckTick) return;
+      scrollCheckTick = true;
+      requestAnimationFrame(() => {
+        scrollCheckTick = false;
+        revealVisible();
+      });
+    };
+    window.addEventListener('scroll', scheduleCheck, { passive: true });
+    window.addEventListener('resize', scheduleCheck, { passive: true });
+    window.addEventListener('load', scheduleCheck, { once: true });
+    window.setTimeout(revealVisible, 450);
+    if (intro) intro.addEventListener('close', () => requestAnimationFrame(revealVisible), { once: true });
   }
 
   const appForm = document.querySelector('#application-form');
@@ -251,64 +280,63 @@
   const form = document.querySelector('#enquiry-form');
   if (!form) return;
   const type = form.elements.namedItem('type');
-  const emails = JSON.parse(form.dataset.emails);
   const submit = form.querySelector('[type=submit]');
   const status = form.querySelector('.form-status');
-  const recipient = () => (type.value === 'careers' ? emails.careers : emails.business) || emails.general;
-  function updateAction() {
-    submit.firstChild.textContent = form.dataset.endpoint ? copy.send : recipient() ? copy.email : copy.download;
-  }
   function readType() {
     const selected = new URLSearchParams(location.search).get('type');
     type.value = [...type.options].some(option => option.value === selected) ? selected : (type.options[0]?.value || '');
-    updateAction();
   }
   readType();
-  type.addEventListener('change', updateAction);
-  window.addEventListener('popstate',readType);
+  window.addEventListener('popstate', readType);
   document.querySelectorAll('[data-type]').forEach(link => link.addEventListener('click', e => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     if (location.protocol !== 'file:') history.pushState(null, '', link.href);
     type.value = link.dataset.type;
-    updateAction();
-    document.querySelector('#enquiry').scrollIntoView();
-    form.elements.namedItem('name').focus({preventScroll:true});
+    document.querySelector('#enquiry').scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+    form.elements.namedItem('name').focus({ preventScroll: true });
   }));
-  function downloadDraft(text) {
-    const url = URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'Dream2Makers-enquiry.txt';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 2000);
-  }
   form.addEventListener('submit', async e => {
     e.preventDefault();
     if (!form.reportValidity() || submit.disabled) return;
     const fields = new FormData(form);
-    const enquiry = type.selectedOptions[0]?.textContent || copy.send;
-    const draft = [copy.brand+' - '+enquiry,'','Name: '+fields.get('name'),'Email: '+fields.get('email'),'Organisation: '+(fields.get('organisation') || '-'),'',fields.get('message')].join('\n');
-    if (form.dataset.endpoint) {
-      submit.disabled = true;
-      status.textContent = copy.sending;
-      try {
-        const response = await fetch(form.dataset.endpoint, {method:'POST',headers:{Accept:'application/json'},body:fields,signal:AbortSignal.timeout(20000)});
-        if (!response.ok) throw new Error('Submission failed');
-        form.reset();
-        readType();
-        status.textContent = copy.received;
-      } catch {
-        status.textContent = copy.failed;
-      } finally { submit.disabled = false; }
-    } else if (recipient()) {
-      location.href = 'mailto:'+recipient()+'?subject='+encodeURIComponent(enquiry)+'&body='+encodeURIComponent(draft);
-      status.textContent = copy.emailReady;
-    } else {
-      downloadDraft(draft);
-      status.textContent = copy.draftReady;
+    const endpoint = form.dataset.endpoint || '/api/enquiries';
+    const isBuiltin = form.dataset.builtin === '1' || endpoint === '/api/enquiries';
+    submit.disabled = true;
+    status.textContent = copy.sending || 'Sending your enquiry...';
+    try {
+      let response;
+      if (isBuiltin) {
+        const payload = {
+          name: String(fields.get('name') || '').trim(),
+          email: String(fields.get('email') || '').trim(),
+          organisation: String(fields.get('organisation') || '').trim(),
+          type: String(fields.get('type') || '').trim(),
+          message: String(fields.get('message') || '').trim()
+        };
+        response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(20000)
+        });
+      } else {
+        response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { Accept: 'application/json' },
+          body: fields,
+          signal: AbortSignal.timeout(20000)
+        });
+      }
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || copy.failed || 'Submission failed');
+      form.reset();
+      readType();
+      status.textContent = copy.received || 'Your enquiry was received. Thank you for getting in touch.';
+    } catch (err) {
+      status.textContent = err?.message || copy.failed || 'We could not confirm delivery. Please try again.';
+    } finally {
+      submit.disabled = false;
     }
   });
 })();

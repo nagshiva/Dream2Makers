@@ -4,8 +4,8 @@ const node=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.class
 function button(label,fn,cls='secondary'){const b=node('button',cls,label);b.type='button';b.addEventListener('click',()=>Promise.resolve().then(fn).catch(e=>notify(e.message,true)));return b;}
 const main=$('#main'),dialog=$('#dialog'),dialogBody=$('#dialog-content');
 let state,revision,dirty=false,saving=false,selection=null,current='overview',viewEpoch=0,timer,authToken='',authMode=false;
-const titles={overview:'Overview',pages:'Pages & blocks',projects:'Projects',divisions:'Divisions',researchEntries:'Research articles',jobs:'Jobs',applicants:'Applicants',media:'Media library',brand:'Brand & intro',navigation:'Navigation & footer',contact:'Contact channels',content:'Website copy',categories:'Project categories'};
-const symbols={overview:'▦',pages:'▤',projects:'▧',divisions:'◇',researchEntries:'≡',jobs:'◆',applicants:'◎',media:'▨',brand:'◐',navigation:'⇄',contact:'✉',content:'¶',categories:'≣'};
+const titles={overview:'Overview',pages:'Pages & blocks',projects:'Projects',divisions:'Divisions',researchEntries:'Research articles',jobs:'Jobs',applicants:'Applicants',enquiries:'Enquiries',media:'Media library',brand:'Brand & intro',navigation:'Navigation & footer',contact:'Contact channels',content:'Website copy',categories:'Project categories'};
+const symbols={overview:'▦',pages:'▤',projects:'▧',divisions:'◇',researchEntries:'≡',jobs:'◆',applicants:'◎',enquiries:'◈',media:'▨',brand:'◐',navigation:'⇄',contact:'✉',content:'¶',categories:'≣'};
 const names={slug:'URL slug',href:'Destination',alt:'Image description',src:'Media file',cta:'Button text',kicker:'Section label',intro:'Introduction',introVideo:'Intro video',introEnabled:'Play the intro',heroImage:'Homepage artwork',heroMobile:'Mobile homepage artwork',short:'Short name',filter:'Catalogue filter',summary:'Summary',featured:'Feature on homepage',published:'Publish on website',imageLabel:'Artwork caption',publicOrigin:'Public domain',previewOrigin:'Preview origin',formEndpoint:'Form service URL',applicationUrl:'Careers application URL',section:'Section',favicon:'Browser icon',salaryPackage:'Salary package',employmentType:'Employment type',department:'Department / Division',location:'Location',description:'Description'};
 const human=k=>names[k]||String(k).replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^[a-z]/,c=>c.toUpperCase());
 const mediaKeys=new Set(['src','image','heroImage','heroMobile','introVideo','favicon','logo','poster']);
@@ -77,7 +77,7 @@ function entry(title,sub,fn,img){const b=button('',fn,'entry');if(img){const im=
 function sectionTitle(name){const row=node('div','section-title');row.append(node('h2','',name));return row;}
 function setupNav(){
  const nav=$('#navigation');nav.replaceChildren();
- for(const [group,items] of [['',['overview']],['Content',['pages','projects','divisions','categories','researchEntries','jobs','applicants','media']],['Website',['brand','navigation','content','contact']]]){
+ for(const [group,items] of [['',['overview']],['Content',['pages','projects','divisions','categories','researchEntries','jobs','applicants','enquiries','media']],['Website',['brand','navigation','content','contact']]]){
   if(group)nav.append(node('span','nav-group',group));
   for(const k of items){const a=node('a','nav-item');a.href='#'+k;a.dataset.tab=k;const icon=node('span','',symbols[k]);icon.setAttribute('aria-hidden','true');a.append(icon,document.createTextNode(titles[k]));nav.append(a);}
  }
@@ -253,6 +253,81 @@ async function applicantsView(epoch){
  }
  main.append(list);
 }
+async function downloadEnquiriesCsv(type){
+ const q=type&&type!=='all'?'?type='+encodeURIComponent(type):'';
+ const res=await fetch('/admin/api/enquiries.csv'+q,{headers:authHeaders()});
+ if(res.status===401&&authMode){authToken='';showAuthScreen(false);throw Error('Please sign in again.');}
+ if(!res.ok){let msg='Could not export CSV.';try{const j=await res.json();if(j.error)msg=j.error;}catch{}throw Error(msg);}
+ const blob=await res.blob();
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');
+ a.href=url;
+ a.download='dream2makers-enquiries-'+(type&&type!=='all'?type:'all')+'.csv';
+ document.body.append(a);
+ a.click();
+ a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),2000);
+ notify('CSV downloaded.');
+}
+function showEnquiryModal(item,refresh){
+ const body=node('div');
+ const meta=node('div','panel');
+ const addRow=(label,value)=>{
+   const p=node('p');p.style.marginBottom='10px';
+   p.append(node('strong','',label+': '));
+   if(label==='Email'&&value){const a=node('a','',value);a.href='mailto:'+value;a.style.color='var(--accent)';p.append(a);}
+   else p.append(document.createTextNode(value||'—'));
+   meta.append(p);
+ };
+ addRow('Enquiry type',item.typeLabel||item.type);
+ addRow('Email',item.email);
+ addRow('Organisation',item.organisation);
+ addRow('Submitted',item.submittedAt?new Date(item.submittedAt).toLocaleString():'—');
+ const note=node('div','panel');
+ note.append(node('h3','','Message'));
+ const msg=node('p','muted',item.message||'');
+ msg.style.whiteSpace='pre-wrap';
+ note.append(msg);
+ const tools=node('div','tools');
+ tools.append(button('Remove enquiry',()=>confirmAction('Permanently remove this enquiry record?',async()=>{await api('enquiries/delete',{id:item.id});notify('Enquiry removed.');await refresh();}),'delete'));
+ body.append(meta,note,tools);
+ popup(item.name||'Enquiry',body);
+}
+async function enquiriesView(epoch){
+ const selectedType=selection||'all';
+ const {enquiries}=await api('enquiries');
+ if(epoch!==viewEpoch)return;
+ const catLabels=new Map((state.data.contact?.categories||[]).map(c=>[c[0],c[1]]));
+ const counts=new Map();
+ for(const e of enquiries)counts.set(e.type,(counts.get(e.type)||0)+1);
+ const knownTypes=new Set([...catLabels.keys(),...counts.keys()]);
+ const filtered=selectedType==='all'?enquiries:enquiries.filter(e=>e.type===selectedType);
+ const actions=node('div','tools');
+ actions.append(button('Refresh',()=>draw(),'secondary'),button('Download CSV',()=>downloadEnquiriesCsv(selectedType),'primary'));
+ heading('Enquiries','Messages submitted through the Contact page.',actions);
+ const bar=node('div','panel'),row=node('div','field'),lbl=node('label','','Filter by category');
+ const sel=node('select');
+ const allOpt=node('option','','All enquiries ('+enquiries.length+')');allOpt.value='all';sel.append(allOpt);
+ for(const key of knownTypes){
+   const label=catLabels.get(key)||enquiries.find(e=>e.type===key)?.typeLabel||key;
+   const opt=node('option','',label+' ('+(counts.get(key)||0)+')');
+   opt.value=key;sel.append(opt);
+ }
+ sel.value=knownTypes.has(selectedType)?selectedType:'all';
+ sel.onchange=()=>go('enquiries',sel.value==='all'?null:sel.value);
+ row.append(lbl,sel);bar.append(row);main.append(bar);
+ const list=node('div','list');
+ if(!filtered.length){
+   list.append(node('p','empty',selectedType==='all'?'No contact enquiries received yet.':'No enquiries in this category yet.'));
+ }else{
+   for(const e of filtered){
+     const when=e.submittedAt?new Date(e.submittedAt).toLocaleString():'';
+     const sub=[e.typeLabel||e.type,e.email,when].filter(Boolean).join(' · ');
+     list.append(entry(e.name,sub,()=>showEnquiryModal(e,()=>draw())));
+   }
+ }
+ main.append(list);
+}
 function mediaView(){heading('Media library','Upload pictures and videos, then choose them in any media field.',fileButton(()=>draw()));const grid=node('div','media-grid');for(const m of state.media)grid.append(mediaTile(m,()=>{const box=panel();const el=node(m.type==='video'?'video':'img');el.src=m.src;el.style.cssText='max-width:100%;max-height:38vh;display:block;margin:0 auto 15px';el.alt=m.name;if(m.type==='video')el.controls=true;box.append(el,basic('name',m.name,v=>m.name=v,{label:'Library name'}),node('p','muted',m.src));popup('Media details',box);}));main.append(grid);}
 function globalFields(fields,edits){const container=node('div');for(const f of fields){container.append(basic('value',f.value,v=>edits[f.key]=v,{label:f.label,media:f.kind==='media'?'any':undefined,long:f.value.length>90}));}return container;}
 function defaultConfig(path){return state.pages[path]??={order:[],hidden:[],blocks:[],edits:{}};}
@@ -288,7 +363,7 @@ async function settings(epoch){
 async function draw(){
  const epoch=++viewEpoch;const hash=location.hash.slice(1),at=hash.indexOf('/');current=(at<0?hash:hash.slice(0,at))||'overview';if(!titles[current])current='overview';selection=at<0?null:decodeURIComponent(hash.slice(at+1));
  document.body.classList.remove('menu-open');$('#menu').setAttribute('aria-expanded','false');$('#crumb').textContent='Site editor / '+titles[current];document.querySelectorAll('.nav-item').forEach(a=>a.classList.toggle('active',a.dataset.tab===current));main.replaceChildren();window.scrollTo(0,0);
- try{if(current==='overview')overview();else if(factories[current])collection();else if(current==='applicants')await applicantsView(epoch);else if(current==='pages')await pagesView(epoch);else if(current==='media')mediaView();else await settings(epoch);}catch(e){if(epoch===viewEpoch)main.append(node('p','panel',e.message));}
+ try{if(current==='overview')overview();else if(factories[current])collection();else if(current==='applicants')await applicantsView(epoch);else if(current==='enquiries')await enquiriesView(epoch);else if(current==='pages')await pagesView(epoch);else if(current==='media')mediaView();else await settings(epoch);}catch(e){if(epoch===viewEpoch)main.append(node('p','panel',e.message));}
  updateStatus();
 }
 function showAuthScreen(needsSetup){

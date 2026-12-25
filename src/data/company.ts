@@ -1,12 +1,12 @@
 export const company = {
   name: 'Dream2Makers',
   legalName: 'Dream2Makers Interactive Private Limited',
-  qualifier: 'PVT. LTD.',
+  qualifier: 'Interactive PVT. LTD.',
   tagline: 'Dream it. Make it.',
   // Set an approved transparent logo path here, or retain the text identity.
   logo: '',
   // Switch to the confirmed corporate origin at launch.
-  publicOrigin: '',
+  publicOrigin: 'https://www.dream2makers.com',
   previewOrigin: 'https://dream2makers-official.paletune36.chatgpt.site',
   hero: 'We are Dream2Makers — a technology and creative organisation building interactive experiences, immersive simulations, games and innovative digital solutions.',
   description: 'A creative technology organisation building immersive experiences, interactive games and experimental software.',

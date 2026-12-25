@@ -1,6 +1,7 @@
 // The build embeds the public assets, editor assets and first-deployment content.
 const recordKey='cms/website.json';
 const applicantsKey='cms/applicants.json';
+const enquiriesKey='cms/enquiries.json';
 function storage(bucket) {
   return {
     async read(){const obj=await bucket.get(recordKey);return obj?{revision:obj.etag,state:currentPalette(await obj.json())}:{revision:'initial',state:INITIAL_STATE};},
@@ -33,6 +34,29 @@ function storage(bucket) {
       }
       return false;
     },
+    async listEnquiries(){const obj=await bucket.get(enquiriesKey);if(!obj)return [];const list=await obj.json();return Array.isArray(list)?list:[];},
+    async addEnquiry(entry){
+      for(let attempt=0;attempt<4;attempt++){
+        const obj=await bucket.get(enquiriesKey);
+        const list=obj?await obj.json():[];
+        const next=[entry,...(Array.isArray(list)?list:[])];
+        const onlyIf=obj?{etagMatches:obj.etag}:{etagDoesNotMatch:'*'};
+        const res=await bucket.put(enquiriesKey,JSON.stringify(next),{onlyIf,httpMetadata:{contentType:'application/json'}});
+        if(res)return entry;
+      }
+      throw Error('Could not save enquiry right now. Please try again.');
+    },
+    async removeEnquiry(id){
+      for(let attempt=0;attempt<4;attempt++){
+        const obj=await bucket.get(enquiriesKey);
+        if(!obj)return false;
+        const list=await obj.json();
+        const next=(Array.isArray(list)?list:[]).filter(e=>e.id!==id);
+        const res=await bucket.put(enquiriesKey,JSON.stringify(next),{onlyIf:{etagMatches:obj.etag},httpMetadata:{contentType:'application/json'}});
+        if(res)return true;
+      }
+      return false;
+    },
     async upload(id,bytes,type){await bucket.put('media/'+id,bytes,{httpMetadata:{contentType:type}});}
   };
 }
@@ -60,6 +84,18 @@ export default {
         await s.addApplicant(entry);
         return json({ok:true,id:entry.id},201);
       }catch(e){return json({error:e.message||'Could not submit application.'},400);}
+    }
+    if(path==='/api/enquiries'&&req.method==='POST'){
+      try{
+        const text=await req.text();
+        if(text.length>65536)return json({error:'Enquiry payload is too large.'},400);
+        const payload=JSON.parse(text);
+        const s=storage(env.BUCKET);
+        const {state}=await s.read();
+        const entry=validateEnquiry(payload,state.data.contact?.categories||[]);
+        await s.addEnquiry(entry);
+        return json({ok:true,id:entry.id},201);
+      }catch(e){return json({error:e.message||'Could not submit enquiry.'},400);}
     }
     if(admin){
       const id=req.headers.get('oai-authenticated-user-id');

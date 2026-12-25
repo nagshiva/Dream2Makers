@@ -9,6 +9,7 @@ export const projectRoot=fileURLToPath(new URL('../',import.meta.url));
 const folder=join(projectRoot,'content');
 const file=join(folder,'website.json');
 const applicantsFile=join(folder,'applicants.json');
+const enquiriesFile=join(folder,'enquiries.json');
 const authFile=join(folder,'admin-auth.json');
 
 function withLock(name,fn){
@@ -75,6 +76,33 @@ export function deleteApplicant(id){
     const next=list.filter(item=>item.id!==id);
     if(next.length===list.length) return false;
     atomicWriteJson(applicantsFile,next);
+    return true;
+  });
+}
+
+export function readEnquiries(){
+  if(!existsSync(enquiriesFile)) return [];
+  try {
+    const parsed=JSON.parse(readFileSync(enquiriesFile,'utf8'));
+    return Array.isArray(parsed)?parsed:[];
+  } catch {
+    return [];
+  }
+}
+export function addEnquiry(entry){
+  return withLock('enquiries',()=>{
+    const list=readEnquiries();
+    list.unshift(entry);
+    atomicWriteJson(enquiriesFile,list);
+    return entry;
+  });
+}
+export function deleteEnquiry(id){
+  return withLock('enquiries',()=>{
+    const list=readEnquiries();
+    const next=list.filter(item=>item.id!==id);
+    if(next.length===list.length) return false;
+    atomicWriteJson(enquiriesFile,next);
     return true;
   });
 }

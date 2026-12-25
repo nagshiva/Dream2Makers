@@ -82,6 +82,38 @@ function csvFilename(jobSlug){
   const safe=jobSlug&&/^[a-z0-9-]+$/.test(jobSlug)?jobSlug:'all-jobs';
   return 'dream2makers-applicants-'+safe+'.csv';
 }
+export function validateEnquiry(payload,categories=[]){
+  const name=String(payload?.name||'').trim().replace(/[\u0000-\u001f\u007f]/g,' ');
+  const email=String(payload?.email||'').trim().toLowerCase();
+  const organisation=String(payload?.organisation||'').trim().replace(/[\u0000-\u001f\u007f]/g,' ');
+  const rawType=String(payload?.type||'').trim();
+  const message=String(payload?.message||'').trim().replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,'');
+  const match=(categories||[]).find(c=>c[0]===rawType);
+  const type=match?match[0]:(categories?.[0]?.[0]||'general');
+  const typeLabel=match?match[1]:(rawType||'General Enquiry');
+  if(!name||name.length>150) throw Error('Please enter your name (up to 150 characters).');
+  if(!email||email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw Error('Please enter a valid email address.');
+  if(organisation.length>200) throw Error('Organisation name must be 200 characters or fewer.');
+  if(!message||message.length>10000) throw Error('Please enter your message (up to 10,000 characters).');
+  return {
+    id:crypto.randomUUID(),
+    type:String(type).slice(0,80),
+    typeLabel:String(typeLabel).slice(0,120),
+    name,
+    email,
+    organisation,
+    message,
+    submittedAt:new Date().toISOString()
+  };
+}
+export function enquiriesToCsv(rows){
+  const header=['Enquiry ID','Type','Name','Email','Organisation','Message','Submitted At'];
+  const lines=[header.map(csvCell).join(',')];
+  for(const r of rows){
+    lines.push([r.id,r.typeLabel||r.type,r.name,r.email,r.organisation,r.message,r.submittedAt].map(csvCell).join(','));
+  }
+  return '\uFEFF'+lines.join('\r\n')+'\r\n';
+}
 export async function adminAPI(req,store){
   const url=new URL(req.url),action=url.pathname.slice('/admin/api/'.length);
   try {
@@ -104,6 +136,24 @@ export async function adminAPI(req,store){
         'X-Content-Type-Options':'nosniff'
       }});
     }
+    if(req.method==='GET'&&action==='enquiries'){
+      const type=(url.searchParams.get('type')||'').trim();
+      const all=store.listEnquiries?await store.listEnquiries():[];
+      const filtered=type&&type!=='all'?all.filter(e=>e.type===type):all;
+      return json({enquiries:filtered,total:all.length});
+    }
+    if(req.method==='GET'&&action==='enquiries.csv'){
+      const type=(url.searchParams.get('type')||'').trim();
+      const all=store.listEnquiries?await store.listEnquiries():[];
+      const filtered=type&&type!=='all'?all.filter(e=>e.type===type):all;
+      const safe=type&&/^[a-z0-9-]+$/.test(type)?type:'all';
+      return new Response(enquiriesToCsv(filtered),{status:200,headers:{
+        'Content-Type':'text/csv; charset=utf-8',
+        'Content-Disposition':'attachment; filename="dream2makers-enquiries-'+safe+'.csv"',
+        'Cache-Control':'no-store',
+        'X-Content-Type-Options':'nosniff'
+      }});
+    }
     if(req.method!=='POST')return json({error:'Method unavailable.'},405);
     if(!sameHostOrigin(req,url)||req.headers.get('X-D2M-Editor')!=='1')return json({error:'Open the editor in its own window.'},403);
     if(action==='upload'){
@@ -117,6 +167,12 @@ export async function adminAPI(req,store){
       const id=String(body?.id||'').trim();
       if(!id||!store.removeApplicant)throw Error('Invalid applicant.');
       await store.removeApplicant(id);
+      return json({ok:true});
+    }
+    if(action==='enquiries/delete'){
+      const id=String(body?.id||'').trim();
+      if(!id||!store.removeEnquiry)throw Error('Invalid enquiry.');
+      await store.removeEnquiry(id);
       return json({ok:true});
     }
     if(!body.state||body.state.version!==1)throw Error('This editor could not read the site data.');

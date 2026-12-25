@@ -109,22 +109,25 @@ function careersPages(){
  return [overview,...detailPages];
 }
 function contactPage(){
- const c=contact;const hasEmail=Object.values(c.emails).some(Boolean);
+ const c=contact;
  const external=Boolean(c.formEndpoint);
+ const endpoint=external?c.formEndpoint:'/api/enquiries';
  const cats=c.categories.map(([id,title,desc,ic])=>`<a class="enquiry-category" data-type="${esc(id)}" href="?type=${esc(id)}#enquiry">${icon(ic,23)}<div><h3>${esc(title)}</h3><p>${esc(desc)}</p></div>${icon('diagonal',18)}</a>`);
  const fields=`<div class="fields"><label>Your name<input name="name" autocomplete="name" maxlength="150" required></label><label>Email address<input name="email" autocomplete="email" type="email" maxlength="254" required></label><label>Organisation <small>(optional)</small><input name="organisation" autocomplete="organization" maxlength="200"></label><label>Enquiry type<select name="type">${c.categories.map(([id,label])=>`<option value="${esc(id)}">${esc(label)}</option>`).join('')}</select></label><label class="field-wide">Message<textarea name="message" maxlength="10000" rows="5" required></textarea></label></div>`;
- const note=external?'Send your message to the Dream2Makers team.':hasEmail?'Prepare your message and continue in your email app.':'Official contact details are awaiting confirmation. You can save an enquiry draft to your device. Nothing is sent to Dream2Makers.';
- const form=`<div class="enquiry-panel" id="enquiry">${eyebrow('Your enquiry')}<h2>${external?'Send an enquiry.':hasEmail?'Get in touch.':'Prepare an enquiry.'}</h2><p>${note}</p><form id="enquiry-form" class="js-only" data-endpoint="${esc(c.formEndpoint)}" data-emails="${esc(JSON.stringify(c.emails))}">${fields}<button class="btn btn-solid" type="submit">${external?'Send enquiry':hasEmail?'Continue to email':'Download enquiry draft'}${icon('arrow',17)}</button><p class="form-status" role="status" aria-live="polite"></p></form><noscript><p>Enable JavaScript to use the enquiry form.</p></noscript></div>`;
+ const form=`<div class="enquiry-panel" id="enquiry">${eyebrow('Your enquiry')}<h2>Send an enquiry.</h2><p>Send your message directly to the Dream2Makers team. We store your submission securely so our team can respond.</p><form id="enquiry-form" class="js-only" data-endpoint="${esc(endpoint)}" data-builtin="${external?'0':'1'}" data-emails="${esc(JSON.stringify(c.emails))}">${fields}<button class="btn btn-solid" type="submit">Send enquiry${icon('arrow',17)}</button><p class="form-status" role="status" aria-live="polite"></p></form><noscript><p>Enable JavaScript to use the enquiry form.</p></noscript></div>`;
  const details=Object.entries(c.emails).filter(([,v])=>v).map(([k,v])=>`<p>${esc(k[0].toUpperCase()+k.slice(1))} email<br><a href="mailto:${esc(v)}">${esc(v)}</a></p>`).join('');
+ const socialIconName=(label)=>{const k=String(label||'').trim().toLowerCase();if(k.includes('insta'))return 'instagram';if(k.includes('linked'))return 'linkedin';if(k.includes('you'))return 'youtube';if(k==='x'||k.includes('twit'))return 'x';return 'diagonal';};
+ const socialEntries=Object.entries(c.social).filter(([,u])=>u);
+ const socialIcons=socialEntries.length?`<div class="social-row" aria-label="Social media">${socialEntries.map(([t,u])=>`<a class="social-btn" href="${esc(u)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(t)}" title="${esc(t)}">${icon(socialIconName(t),18)}</a>`).join('')}</div>`:'';
  return page('/contact/','Contact Dream2Makers',c.intro[0],pageHero({trail:[['Contact']],kicker:'Contact',title:c.heading,body:c.intro})+
- block(`<div class="contact-grid"><div>${eyebrow('Contact categories')}<h2>How can we help?</h2><div class="enquiry-list">${cats.join('')}</div><div class="contact-details"><strong>${esc(company.name)}</strong><p>${esc(company.legalName)}</p>${details}${c.location?`<p>${esc(c.location)}</p>`:''}${Object.entries(c.social).filter(([,u])=>u).map(([t,u])=>`<a class="text-link" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}${icon('diagonal',15)}</a>`).join('')}</div></div>${form}</div>`));
+ block(`<div class="contact-grid"><div>${eyebrow('Contact categories')}<h2>How can we help?</h2><div class="enquiry-list">${cats.join('')}</div><div class="contact-details"><strong>${esc(company.name)}</strong><p>${esc(company.legalName)}</p>${details}${c.location?`<p>${esc(c.location)}</p>`:''}${socialIcons}</div></div>${form}</div>`));
 }
 function legalPage(privacy){
  const heading=privacy?'Privacy Policy':'Terms of Use';
  const rows=privacy?[
  ['Browsing this website','The corporate pages are static. The site does not use advertising cookies or add third-party analytics. Your browser uses session storage to remember that you have seen the introductory animation.'],
- ['Enquiries',contact.formEndpoint?'When you submit an enquiry, the configured form provider receives the details you enter so the team can respond.':Object.values(contact.emails).some(Boolean)?'Email links open your own email application. Your email provider handles any message you choose to send.':'The enquiry draft is created on your device. The website does not transmit the contents of a downloaded draft.'],
- ['Job applications','When you apply for an open role, your submitted details are stored so the Dream2Makers team can review your application.'],
+ ['Enquiries','When you submit an enquiry through the Contact page, your message and contact details are stored securely so the Dream2Makers team can review and respond.'],
+ ['Job applications','When you apply for an open role, your submitted details are stored securely so the Dream2Makers team can review your application.'],
  ['Hosting','The hosting provider handles network requests needed to serve these pages.'],
  ['Questions','The Contact page lists the communication channels currently available.']
  ]:[

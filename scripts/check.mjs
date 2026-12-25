@@ -40,4 +40,9 @@ for(const [,url] of Object.entries(contact.social||{}).filter(([,v])=>v)){
  assert(homeHtml.includes(url.replaceAll('&','&amp;')),'Footer missing social link '+url);
 }
 if(contact.emails?.general) assert(homeHtml.includes('mailto:'+contact.emails.general),'Footer missing email '+contact.emails.general);
-console.log('Verified '+seen.size+' page titles, heading structure, image descriptions, '+links+' local links/assets/anchors, every project filter, jobs, and footer links.');
+const contactHtml=readFileSync(fileFor('/contact/'),'utf8');
+assert(contactHtml.includes('id="enquiry-form"'),'Contact page missing enquiry form');
+assert(contactHtml.includes('Send enquiry'),'Contact page missing Send enquiry button');
+assert(contactHtml.includes('data-endpoint="/api/enquiries"')||contact.formEndpoint,'Contact page missing enquiry endpoint');
+if(Object.values(contact.social||{}).some(Boolean)) assert(contactHtml.includes('class="social-row"'),'Contact page missing social icon row');
+console.log('Verified '+seen.size+' page titles, heading structure, image descriptions, '+links+' local links/assets/anchors, every project filter, jobs, contact form, and footer links.');
